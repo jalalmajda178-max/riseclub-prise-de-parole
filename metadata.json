@@ -1,0 +1,6 @@
+{
+  "name": "Rise Club — Prise de Parole 3ème Édition",
+  "description": "Application événementielle mobile pour la 3ème édition de Prise de Parole en Public du Rise Club au Centre BTS Al Kendi Casablanca : programme complet, réservations et gestion des invitations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

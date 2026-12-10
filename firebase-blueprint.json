@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "Reservation": {
+      "title": "Reservation",
+      "description": "Event attendance reservation submitted by a guest for Rise Club 3eme Edition.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full name of the attendee."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "description": "Email address for organizer confirmation."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30,
+          "description": "Phone number of the attendee."
+        },
+        "affiliation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Class, field of study, or institution."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional message sent to the organizer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"],
+          "description": "Review status controlled by the event organizer."
+        },
+        "emailSent": {
+          "type": "boolean",
+          "description": "Indicates whether a confirmation email was sent via Gmail."
+        },
+        "emailSentAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the acceptance email was sent."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Internal organizer note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "fullName",
+        "email",
+        "phone",
+        "affiliation",
+        "message",
+        "status",
+        "emailSent",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted organizer admin user marker document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/Reservation" },
+      "description": "Attendance reservations containing attendee PII; readable and updatable only by the organizer."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Organizer RBAC documents."
+    }
+  }
+}
