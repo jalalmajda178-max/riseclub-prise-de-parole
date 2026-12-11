@@ -6,12 +6,9 @@ import { EventOverview } from './components/EventOverview';
 import { OrganizerDashboard } from './components/OrganizerDashboard';
 import { ProgrammeView } from './components/ProgrammeView';
 import { ReservationForm } from './components/ReservationForm';
-import { WelcomeScreen } from './components/WelcomeScreen';
 import { ADMIN_EMAILS } from './data/eventData';
 import { initAuth } from './firebase';
 import { AppTab } from './types';
-
-const WELCOME_STORAGE_KEY = 'rise_club_welcomed_v3';
 
 function isAdminRouteRequested(): boolean {
   if (typeof window === 'undefined') return false;
@@ -23,15 +20,6 @@ function isAdminRouteRequested(): boolean {
 }
 
 function AppContent() {
-  const [hasWelcomed, setHasWelcomed] = useState<boolean>(() => {
-    if (isAdminRouteRequested()) return true;
-    try {
-      return localStorage.getItem(WELCOME_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     isAdminRouteRequested() ? 'organizer' : 'event'
   );
@@ -52,7 +40,6 @@ function AppContent() {
   useEffect(() => {
     const onHashChange = () => {
       if (isAdminRouteRequested()) {
-        setHasWelcomed(true);
         setActiveTab('organizer');
       }
     };
@@ -66,32 +53,11 @@ function AppContent() {
       (allowed) => allowed.toLowerCase() === user?.email?.toLowerCase()
     );
 
-  const completeWelcome = (targetTab: AppTab) => {
-    try {
-      localStorage.setItem(WELCOME_STORAGE_KEY, 'true');
-    } catch {
-      // Ignore storage failures in private browsing
-    }
-    setHasWelcomed(true);
-    setOpenFormOnReserve(targetTab === 'reserve');
-    setActiveTab(targetTab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const navigateTo = (tab: AppTab, expandForm = false) => {
     setOpenFormOnReserve(expandForm);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  if (!hasWelcomed) {
-    return (
-      <WelcomeScreen
-        onEnter={() => completeWelcome('event')}
-        onDirectReserve={() => completeWelcome('reserve')}
-      />
-    );
-  }
 
   const navItems: {
     id: AppTab;
@@ -114,7 +80,6 @@ function AppContent() {
             <EventOverview
               onOpenProgramme={() => navigateTo('programme')}
               onNavigateReserve={() => navigateTo('reserve', true)}
-              onReplayWelcome={() => setHasWelcomed(false)}
               onSecretAdminTrigger={() => navigateTo('organizer')}
             />
           )}

@@ -7,14 +7,12 @@ import { StageVisual } from './StageVisual';
 interface EventOverviewProps {
   onOpenProgramme: () => void;
   onNavigateReserve: () => void;
-  onReplayWelcome: () => void;
   onSecretAdminTrigger: () => void;
 }
 
 export function EventOverview({
   onOpenProgramme,
   onNavigateReserve,
-  onReplayWelcome,
   onSecretAdminTrigger,
 }: EventOverviewProps) {
   const [posterError, setPosterError] = useState(false);
@@ -55,19 +53,14 @@ export function EventOverview({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onReplayWelcome}
-          title="Revoir l’écran de bienvenue"
-          className="w-11 h-11 rounded-full overflow-hidden border-2 border-white/25 bg-[#050A72] shrink-0 cursor-pointer"
-        >
+        <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-white/25 bg-[#050A72] shrink-0">
           <img
             src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
             alt="Rise Club"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
           />
-        </button>
+        </div>
       </header>
 
       {/* Large Single Event Competition Poster Card */}
