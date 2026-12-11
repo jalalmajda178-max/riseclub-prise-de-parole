@@ -9,16 +9,17 @@
 
   html {
     font-family: var(--font-sans);
-    background-color: #f7f6f2;
-    color: #0f1b33;
+    background-color: #040736;
+    color: #ffffff;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: #f7f6f2;
-    color: #0f1b33;
+    background: linear-gradient(160deg, #081078 0%, #050954 48%, #03052e 100%);
+    background-attachment: fixed;
+    color: #ffffff;
   }
 }
 
@@ -35,11 +36,60 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Hide scrollbars cleanly for horizontal featured card strip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes partners-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.partners-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: partners-marquee 18s linear infinite;
+}
+
+.partners-marquee-container:hover .partners-marquee-track,
+.partners-marquee-container:active .partners-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes sweep-in-form {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sweep-in {
+  animation: sweep-in-form 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .partners-marquee-track {
+    animation: none !important;
   }
 }
 
@@ -50,9 +100,9 @@
   appearance: none;
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 12px;
+  border-radius: 14px;
   box-sizing: border-box;
-  color: #0f1b33;
+  color: #050954;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -63,13 +113,12 @@
   height: 48px;
   padding: 0 20px;
   position: relative;
-  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
 }
 
 .gsi-material-button:hover:not(:disabled) {
   background-color: #f8fafc;
-  border-color: #94a3b8;
 }
 
 .gsi-material-button:disabled {

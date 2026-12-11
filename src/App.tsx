@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Compass, ListOrdered, ShieldCheck, Ticket } from 'lucide-react';
+import { LayoutGrid, ShieldCheck, Ticket } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EventOverview } from './components/EventOverview';
 import { OrganizerDashboard } from './components/OrganizerDashboard';
 import { ProgrammeView } from './components/ProgrammeView';
 import { ReservationForm } from './components/ReservationForm';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { EVENT_INFO } from './data/eventData';
+import { ADMIN_EMAILS } from './data/eventData';
 import { initAuth } from './firebase';
 import { AppTab } from './types';
 
 const WELCOME_STORAGE_KEY = 'rise_club_welcomed_v3';
 
+function isAdminRouteRequested(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return (
+    window.location.hash === '#admin' ||
+    params.has('admin')
+  );
+}
+
 function AppContent() {
   const [hasWelcomed, setHasWelcomed] = useState<boolean>(() => {
+    if (isAdminRouteRequested()) return true;
     try {
       return localStorage.getItem(WELCOME_STORAGE_KEY) === 'true';
     } catch {
@@ -22,7 +32,10 @@ function AppContent() {
     }
   });
 
-  const [activeTab, setActiveTab] = useState<AppTab>('event');
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    isAdminRouteRequested() ? 'organizer' : 'event'
+  );
+  const [openFormOnReserve, setOpenFormOnReserve] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -36,6 +49,23 @@ function AppContent() {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    const onHashChange = () => {
+      if (isAdminRouteRequested()) {
+        setHasWelcomed(true);
+        setActiveTab('organizer');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const isSignedInAdmin =
+    Boolean(user?.email) &&
+    ADMIN_EMAILS.some(
+      (allowed) => allowed.toLowerCase() === user?.email?.toLowerCase()
+    );
+
   const completeWelcome = (targetTab: AppTab) => {
     try {
       localStorage.setItem(WELCOME_STORAGE_KEY, 'true');
@@ -43,11 +73,13 @@ function AppContent() {
       // Ignore storage failures in private browsing
     }
     setHasWelcomed(true);
+    setOpenFormOnReserve(targetTab === 'reserve');
     setActiveTab(targetTab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navigateTo = (tab: AppTab) => {
+  const navigateTo = (tab: AppTab, expandForm = false) => {
+    setOpenFormOnReserve(expandForm);
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -61,146 +93,96 @@ function AppContent() {
     );
   }
 
-  const navItems: { id: AppTab; label: string; mobileLabel: string }[] = [
-    { id: 'event', label: 'Événement', mobileLabel: 'Événement' },
-    { id: 'programme', label: 'Programme', mobileLabel: 'Programme' },
-    { id: 'reserve', label: 'Réserver', mobileLabel: 'Réserver' },
-    { id: 'organizer', label: 'Organisateur', mobileLabel: 'Admin' },
+  const navItems: {
+    id: AppTab;
+    label: string;
+    icon: typeof LayoutGrid;
+  }[] = [
+    { id: 'event', label: 'Accueil', icon: LayoutGrid },
+    { id: 'reserve', label: 'Billet', icon: Ticket },
+    ...(isSignedInAdmin
+      ? [{ id: 'organizer' as AppTab, label: 'Admin', icon: ShieldCheck }]
+      : []),
   ];
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#F7F6F2] text-[#0F1B33]">
-      {/* Sticky Header: 3-Zone Top Bar Contract on Desktop, Compact 44px Bar on Mobile */}
-      <header className="sticky top-0 z-30 bg-[#F7F6F2]/90 backdrop-blur-md border-b border-[#E5E2D9]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-11 md:h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line Brand Wordmark */}
-          <button
-            type="button"
-            onClick={() => navigateTo('event')}
-            className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#0F1B33] whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {EVENT_INFO.clubName}
-          </button>
+    <div className="min-h-dvh bg-[#03052E] flex justify-center">
+      {/* Native Mobile-App Frame */}
+      <div className="w-full max-w-[460px] min-h-dvh bg-gradient-to-b from-[#070B59] via-[#06094A] to-[#040633] text-white flex flex-col relative shadow-2xl border-x border-white/10">
+        <main className="flex-1 pb-24">
+          {activeTab === 'event' && (
+            <EventOverview
+              onOpenProgramme={() => navigateTo('programme')}
+              onNavigateReserve={() => navigateTo('reserve', true)}
+              onReplayWelcome={() => setHasWelcomed(false)}
+              onSecretAdminTrigger={() => navigateTo('organizer')}
+            />
+          )}
 
-          {/* Zone 2: Desktop Navigation Links */}
-          <nav
-            aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#475569]"
+          {activeTab === 'programme' && (
+            <ProgrammeView
+              onBack={() => navigateTo('event')}
+              onNavigateReserve={() => navigateTo('reserve', true)}
+            />
+          )}
+
+          {activeTab === 'reserve' && (
+            <ReservationForm
+              key={openFormOnReserve ? 'reserve-open' : 'reserve-card'}
+              initialShowForm={openFormOnReserve}
+              onBackToEvent={() => navigateTo('event')}
+            />
+          )}
+
+          {activeTab === 'organizer' && (
+            <OrganizerDashboard
+              authReady={authReady}
+              user={user}
+              accessToken={accessToken}
+              onTokenRefresh={(nextToken) => setAccessToken(nextToken)}
+              onUserRefresh={(nextUser) => setUser(nextUser)}
+              onBack={() => {
+                if (window.location.hash === '#admin') {
+                  window.history.replaceState(null, '', window.location.pathname);
+                }
+                navigateTo('event');
+              }}
+            />
+          )}
+        </main>
+
+        {/* Pure Black Rounded Bottom Dock (Admin stays hidden from regular visitors) */}
+        <nav
+          aria-label="Navigation principale"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-40 bg-[#060609] border-t border-white/10 rounded-t-3xl pb-safe"
+        >
+          <div
+            className={`grid items-center h-16 px-2 ${
+              navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
+            }`}
           >
             {navItems.map((item) => {
               const active = activeTab === item.id;
+              const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.id)}
-                  className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 ${
-                    active
-                      ? 'text-[#0F1B33] font-semibold border-[#C59B38]'
-                      : 'border-transparent hover:text-[#0F1B33]'
+                  className={`min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                    active ? 'text-[#FFB800]' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  <Icon className="w-5 h-5" />
+                  <span className="text-[10px] font-semibold leading-none">
+                    {item.label}
+                  </span>
                 </button>
               );
             })}
-          </nav>
-
-          {/* Zone 3: Single Primary Action */}
-          <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={() => navigateTo('reserve')}
-              className="min-h-[36px] md:min-h-[40px] px-3.5 md:px-4 py-1.5 rounded-lg bg-[#0F1B33] text-white text-xs font-semibold hover:bg-[#192A4D] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Réserver une place
-            </button>
           </div>
-        </div>
-      </header>
-
-      {/* Main Content Canvas */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24 md:pb-12">
-        {activeTab === 'event' && (
-          <EventOverview
-            onNavigateProgramme={() => navigateTo('programme')}
-            onNavigateReserve={() => navigateTo('reserve')}
-          />
-        )}
-
-        {activeTab === 'programme' && (
-          <ProgrammeView onNavigateReserve={() => navigateTo('reserve')} />
-        )}
-
-        {activeTab === 'reserve' && (
-          <ReservationForm onBackToEvent={() => navigateTo('event')} />
-        )}
-
-        {activeTab === 'organizer' && (
-          <OrganizerDashboard
-            authReady={authReady}
-            user={user}
-            accessToken={accessToken}
-            onTokenRefresh={(nextToken) => setAccessToken(nextToken)}
-          />
-        )}
-      </main>
-
-      {/* Quiet Editorial Footer */}
-      <footer className="border-t border-[#E5E2D9] bg-[#F7F6F2] mb-[60px] md:mb-0">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 md:py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#64748B]">
-          <span>
-            {EVENT_INFO.clubName} · {EVENT_INFO.venue} · {EVENT_INFO.date}
-          </span>
-          <button
-            type="button"
-            onClick={() => setHasWelcomed(false)}
-            className="min-h-[36px] px-2 hover:text-[#0F1B33] transition-colors cursor-pointer"
-          >
-            Revoir l’écran de bienvenue
-          </button>
-        </div>
-      </footer>
-
-      {/* Fixed Bottom Thumb Navigation on Mobile (< md) */}
-      <nav
-        aria-label="Navigation mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E5E2D9] pb-safe"
-      >
-        <div className="grid grid-cols-4 items-center h-[60px]">
-          {navItems.map((item) => {
-            const active = activeTab === item.id;
-            const Icon =
-              item.id === 'event'
-                ? Compass
-                : item.id === 'programme'
-                ? ListOrdered
-                : item.id === 'reserve'
-                ? Ticket
-                : ShieldCheck;
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigateTo(item.id)}
-                className={`min-h-[48px] flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
-                  active ? 'text-[#0F1B33] font-semibold' : 'text-[#64748B]'
-                }`}
-              >
-                <Icon
-                  className={`w-5 h-5 ${
-                    active ? 'text-[#B68A2D]' : 'text-[#64748B]'
-                  }`}
-                />
-                <span className="text-[11px] leading-tight whitespace-nowrap">
-                  {item.mobileLabel}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 }

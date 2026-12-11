@@ -1,5 +1,6 @@
-import { ArrowRight, Calendar, Clock, MapPin, Mic } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Ticket } from 'lucide-react';
 import { EVENT_INFO } from '../data/eventData';
+import { StageVisual } from './StageVisual';
 
 interface WelcomeScreenProps {
   onEnter: () => void;
@@ -8,79 +9,62 @@ interface WelcomeScreenProps {
 
 export function WelcomeScreen({ onEnter, onDirectReserve }: WelcomeScreenProps) {
   return (
-    <div className="min-h-dvh bg-[#0F1B33] text-[#F8F7F4] flex flex-col justify-between relative overflow-hidden">
-      {/* Geometric architectural backdrop SVG inspired by the official programme */}
-      <svg
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <pattern
-            id="rise-star-grid"
-            width="96"
-            height="96"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M48 0 L60 36 L96 48 L60 60 L48 96 L36 60 L0 48 L36 36 Z"
-              fill="none"
-              stroke="#D4AF37"
-              strokeWidth="1"
+    <div className="min-h-dvh bg-[#03052E] flex justify-center">
+      <div className="w-full max-w-[460px] min-h-dvh bg-[#070B59] text-white flex flex-col justify-between relative overflow-hidden shadow-2xl border-x border-white/10">
+        {/* Top Stage Visual fading into Royal Blue */}
+        <div className="relative h-56 shrink-0">
+          <StageVisual variant="main" className="h-full w-full" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#070B59] via-[#070B59]/45 to-transparent" />
+          <div className="absolute top-5 left-5 right-5 flex items-center justify-between">
+            <img
+              src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
+              alt="Logo Rise Club"
+              referrerPolicy="no-referrer"
+              className="h-10 w-auto rounded-xl object-contain bg-[#050A72]/90 p-1 border border-white/15"
             />
-            <circle cx="48" cy="48" r="14" fill="none" stroke="#D4AF37" strokeWidth="0.75" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#rise-star-grid)" />
-      </svg>
+            <span className="text-[11px] font-semibold text-[#FFD000]">
+              {EVENT_INFO.edition}
+            </span>
+          </div>
+        </div>
 
-      <div className="relative z-10 w-full max-w-2xl mx-auto px-6 pt-10 pb-8 flex-1 flex flex-col justify-between">
-        {/* Top club signature */}
-        <header className="flex items-center justify-between border-b border-white/10 pb-4">
-          <span className="font-display text-xl font-bold tracking-wide text-[#E7C873]">
-            {EVENT_INFO.clubName}
-          </span>
-          <span className="text-xs font-medium tracking-wide text-slate-300">
-            {EVENT_INFO.venue} · {EVENT_INFO.city}
-          </span>
-        </header>
+        {/* Main Welcome Content */}
+        <main className="px-6 pb-4 -mt-6 relative z-10 flex-1 flex flex-col justify-center space-y-5">
+          <div className="space-y-2.5">
+            <p className="text-xs font-semibold tracking-wider text-[#FFD000]">
+              {EVENT_INFO.clubName} · {EVENT_INFO.venue}
+            </p>
+            <h1
+              className="font-display text-4xl font-bold leading-[1.06] text-white"
+              style={{ textWrap: 'balance' }}
+            >
+              Bienvenue à Rise Club — Event Prise de Parole 3ème Édition
+            </h1>
+          </div>
 
-        {/* Main Welcome Message */}
-        <main className="my-auto py-8 space-y-6">
-          <p className="text-xs font-medium tracking-widest uppercase text-[#E7C873]">
-            {EVENT_INFO.subtitle} · {EVENT_INFO.edition}
-          </p>
-
-          <h1
-            className="font-display text-4xl sm:text-5xl font-bold leading-[1.08] text-white"
-            style={{ textWrap: 'balance' }}
-          >
-            Bienvenue à Rise Club — Event Prise de Parole 3ème Édition
-          </h1>
-
-          <div className="border-t border-b border-[#E7C873]/30 py-4 space-y-1.5">
-            <p className="text-base sm:text-lg italic font-display text-[#F8F7F4]">
+          <div className="bg-[#06070C]/80 border border-white/12 rounded-2xl p-4 space-y-1.5">
+            <p className="font-display text-base italic text-white">
               « {EVENT_INFO.themeFrench} »
             </p>
-            <p className="text-base font-semibold text-[#E7C873]" dir="rtl">
+            <p className="text-base font-bold text-[#FFD000]" dir="rtl">
               {EVENT_INFO.themeArabic}
             </p>
-            <p className="text-xs text-slate-300 tracking-wide">
+            <p className="text-[11px] text-slate-300">
               {EVENT_INFO.themeEnglish}
             </p>
           </div>
 
-          <div className="space-y-2.5 text-sm text-slate-200">
-            <div className="flex items-center gap-3">
-              <Calendar className="w-4 h-4 text-[#E7C873] shrink-0" />
+          <div className="space-y-2 text-xs text-slate-200">
+            <div className="flex items-center gap-2.5">
+              <Calendar className="w-4 h-4 text-[#FFD000] shrink-0" />
               <span>{EVENT_INFO.date}</span>
             </div>
-            <div className="flex items-center gap-3">
-              <Clock className="w-4 h-4 text-[#E7C873] shrink-0" />
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-[#FFD000] shrink-0" />
               <span className="font-mono-tabular">{EVENT_INFO.time}</span>
             </div>
-            <div className="flex items-center gap-3">
-              <MapPin className="w-4 h-4 text-[#E7C873] shrink-0" />
+            <div className="flex items-center gap-2.5">
+              <MapPin className="w-4 h-4 text-[#FFD000] shrink-0" />
               <span>
                 {EVENT_INFO.venue} · {EVENT_INFO.city}
               </span>
@@ -88,24 +72,24 @@ export function WelcomeScreen({ onEnter, onDirectReserve }: WelcomeScreenProps) 
           </div>
         </main>
 
-        {/* Primary Thumb-Zone CTAs */}
-        <footer className="space-y-3 pt-4">
+        {/* Bottom Actions */}
+        <footer className="px-6 pb-7 pt-2 space-y-2.5 relative z-10">
           <button
             type="button"
             onClick={onEnter}
-            className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#C59B38] text-[#0F1B33] font-semibold text-base flex items-center justify-center gap-2.5 hover:bg-[#D4AD4C] active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full min-h-[48px] px-5 py-3 rounded-full bg-[#FFD000] text-[#050842] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#FFE042] active:scale-[0.98] transition-all cursor-pointer"
           >
-            <span>Découvrir l’événement et le programme</span>
+            <span>Découvrir l’événement</span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
 
           <button
             type="button"
             onClick={onDirectReserve}
-            className="w-full min-h-[48px] px-6 py-3 rounded-xl border border-white/25 text-white font-medium text-sm flex items-center justify-center gap-2 hover:bg-white/10 active:scale-[0.98] transition-all cursor-pointer"
+            className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-[#06070C] border border-white/15 text-white font-semibold text-xs flex items-center justify-center gap-2 hover:bg-black active:scale-[0.98] transition-all cursor-pointer"
           >
-            <Mic className="w-4 h-4 text-[#E7C873] shrink-0" />
-            <span>Réserver ma place maintenant</span>
+            <Ticket className="w-4 h-4 text-[#FFD000] shrink-0" />
+            <span>Réserver ma place</span>
           </button>
         </footer>
       </div>

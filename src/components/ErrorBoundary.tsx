@@ -38,18 +38,18 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="min-h-dvh bg-[#F7F6F2] text-[#0F1B33] flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-[#E5E2D9] rounded-2xl p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold text-[#0F1B33]">
+        <div className="min-h-dvh bg-[#04084A] text-white flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#0A116B] border border-white/15 rounded-2xl p-6 space-y-4">
+            <h2 className="font-display text-2xl font-bold text-white">
               Erreur d’application
             </h2>
-            <p className="text-sm text-[#475569] leading-relaxed">
+            <p className="text-sm text-slate-200 leading-relaxed">
               {friendlyMessage}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="w-full min-h-[44px] rounded-xl bg-[#0F1B33] text-white text-sm font-semibold hover:bg-[#192A4D] transition-colors"
+              className="w-full min-h-[44px] rounded-xl bg-[#FFD000] text-[#04084A] text-sm font-bold hover:bg-[#FFE042] transition-colors"
             >
               Recharger la page
             </button>

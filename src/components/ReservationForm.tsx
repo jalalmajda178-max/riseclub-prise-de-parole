@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { CheckCircle2, Mail, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Mail, Send } from 'lucide-react';
 import {
   EVENT_INFO,
   ORGANIZER_EMAIL,
   VALIDATION_LIMITS,
 } from '../data/eventData';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { StageVisual } from './StageVisual';
+
+const TICKET_STORAGE_KEY = 'rise_club_last_ticket_v1';
 
 interface ReservationFormProps {
   onBackToEvent: () => void;
+  initialShowForm?: boolean;
 }
 
 interface SubmittedReceipt {
@@ -21,7 +25,11 @@ interface SubmittedReceipt {
   message: string;
 }
 
-export function ReservationForm({ onBackToEvent }: ReservationFormProps) {
+export function ReservationForm({
+  onBackToEvent,
+  initialShowForm = false,
+}: ReservationFormProps) {
+  const [showForm, setShowForm] = useState(initialShowForm);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -29,7 +37,14 @@ export function ReservationForm({ onBackToEvent }: ReservationFormProps) {
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
+  const [receipt, setReceipt] = useState<SubmittedReceipt | null>(() => {
+    try {
+      const saved = localStorage.getItem(TICKET_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as SubmittedReceipt) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const validateFields = (): string | null => {
     const trimmedName = fullName.trim();
@@ -103,14 +118,22 @@ export function ReservationForm({ onBackToEvent }: ReservationFormProps) {
         updatedAt: serverTimestamp(),
       });
 
-      setReceipt({
+      const nextReceipt: SubmittedReceipt = {
         id: reservationId,
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
         affiliation: trimmedAff,
         message: trimmedMsg,
-      });
+      };
+
+      try {
+        localStorage.setItem(TICKET_STORAGE_KEY, JSON.stringify(nextReceipt));
+      } catch {
+        // Ignore storage write issues
+      }
+
+      setReceipt(nextReceipt);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('Missing or insufficient permissions')) {
@@ -145,242 +168,327 @@ export function ReservationForm({ onBackToEvent }: ReservationFormProps) {
     return `mailto:${ORGANIZER_EMAIL}?subject=${subject}&body=${body}`;
   };
 
+  // Screen 1: Ticket View
   if (receipt) {
     return (
-      <div className="max-w-xl mx-auto bg-white border border-[#E5E2D9] rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2.5 text-emerald-700 font-semibold text-sm">
-            <CheckCircle2 className="w-5 h-5 shrink-0" />
-            <span>Demande de réservation enregistrée</span>
-          </div>
-          <h1 className="font-display text-3xl font-bold text-[#0F1B33]">
-            Merci, {receipt.fullName}
-          </h1>
-          <p className="text-sm text-[#475569] leading-relaxed">
-            Votre demande pour assister à l’événement a bien été transmise à
-            l’équipe Rise Club. Vous recevrez un email de confirmation à l’adresse{' '}
-            <strong className="text-[#0F1B33]">{receipt.email}</strong> dès que
-            votre place sera validée.
-          </p>
-        </div>
+      <div className="px-5 pt-4 pb-6 space-y-5">
+        {/* Top Bar matching Screen 1 */}
+        <header className="relative flex items-center justify-center min-h-[44px]">
+          <button
+            type="button"
+            onClick={onBackToEvent}
+            aria-label="Retour"
+            className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-sm font-bold text-white">Billet</h1>
+        </header>
 
-        <div className="bg-[#F7F6F2] border border-[#E5E2D9] rounded-2xl p-4 space-y-2 text-sm">
-          <div className="flex justify-between gap-2">
-            <span className="text-[#64748B]">Référence</span>
-            <span className="font-mono-tabular font-semibold text-[#0F1B33]">
-              {receipt.id}
-            </span>
+        {/* Single Combined Ticket Card matching Screen 1 */}
+        <article className="rounded-3xl overflow-hidden bg-[#060609] shadow-2xl border border-white/10">
+          {/* Top Stage Artwork */}
+          <div className="relative h-44">
+            <StageVisual variant="main" className="w-full h-full" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-transparent to-black/20" />
+            <img
+              src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
+              alt="Rise Club"
+              referrerPolicy="no-referrer"
+              className="absolute top-3.5 right-3.5 h-8 w-auto rounded-lg object-contain bg-[#050A72]/90 p-1"
+            />
           </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[#64748B]">Statut</span>
-            <span className="font-semibold text-[#B68A2D]">
-              En attente de validation
-            </span>
-          </div>
-          <div className="flex justify-between gap-2">
-            <span className="text-[#64748B]">Établissement</span>
-            <span className="font-medium text-[#0F1B33] text-right">
-              {receipt.affiliation}
-            </span>
-          </div>
-        </div>
 
-        <div className="space-y-3">
+          {/* Pure Black Ticket Details */}
+          <div className="px-6 pb-6 pt-2 space-y-5">
+            <div className="text-center space-y-1.5">
+              <h2 className="font-display text-2xl font-bold text-white">
+                {EVENT_INFO.title}
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {EVENT_INFO.clubName} · {EVENT_INFO.edition} ·{' '}
+                {EVENT_INFO.venue}
+              </p>
+            </div>
+
+            {/* 2-Column Metadata Grid */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4 text-xs pt-1">
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-[11px] text-slate-400">Nom</span>
+                <span className="block text-sm font-semibold text-white truncate">
+                  {receipt.fullName}
+                </span>
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-[11px] text-slate-400">
+                  Établissement
+                </span>
+                <span className="block text-sm font-semibold text-white truncate">
+                  {receipt.affiliation}
+                </span>
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-[11px] text-slate-400">
+                  Référence
+                </span>
+                <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
+                  {receipt.id.slice(0, 14)}
+                </span>
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-[11px] text-slate-400">
+                  Téléphone
+                </span>
+                <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
+                  {receipt.phone}
+                </span>
+              </div>
+              <div className="space-y-0.5">
+                <span className="block text-[11px] text-slate-400">Date</span>
+                <span className="block text-sm font-semibold text-white">
+                  31 Déc 2026
+                </span>
+              </div>
+              <div className="space-y-0.5">
+                <span className="block text-[11px] text-slate-400">
+                  Horaire
+                </span>
+                <span className="block text-sm font-semibold font-mono-tabular text-white">
+                  {EVENT_INFO.time}
+                </span>
+              </div>
+            </div>
+
+            {/* White Barcode matching Screen 1 */}
+            <div className="pt-3 border-t border-white/10 space-y-1.5 text-center">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 260 44"
+                className="w-full h-11 text-white mx-auto"
+              >
+                {[
+                  4, 10, 14, 21, 25, 32, 36, 42, 49, 55, 62, 68, 72, 79, 86, 92,
+                  98, 106, 112, 118, 125, 130, 138, 145, 150, 158, 164, 170, 178,
+                  184, 190, 198, 204, 210, 218, 224, 231, 238, 244, 252,
+                ].map((x, idx) => (
+                  <rect
+                    key={x}
+                    x={x}
+                    y="2"
+                    width={idx % 3 === 0 ? 4 : idx % 2 === 0 ? 2 : 1.5}
+                    height="40"
+                    fill="currentColor"
+                  />
+                ))}
+              </svg>
+              <p className="text-[11px] font-mono-tabular text-slate-400">
+                En attente de validation · {receipt.email}
+              </p>
+            </div>
+          </div>
+        </article>
+
+        {/* Actions below Ticket */}
+        <div className="space-y-2.5">
           <a
             href={buildMailtoOrganizerHref(receipt)}
-            className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#0F1B33] text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-[#192A4D] transition-colors"
+            className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#FFD000] transition-colors"
           >
-            <Mail className="w-4 h-4 text-[#E7C873] shrink-0" />
+            <Mail className="w-4 h-4 shrink-0" />
             <span>Envoyer aussi mon message par email</span>
           </a>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setReceipt(null);
-                setFullName('');
-                setEmail('');
-                setPhone('');
-                setAffiliation('');
-                setMessage('');
-              }}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DFDBD0] text-sm font-semibold text-[#0F1B33] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
-            >
-              Nouvelle réservation
-            </button>
-            <button
-              type="button"
-              onClick={onBackToEvent}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DFDBD0] text-sm font-semibold text-[#0F1B33] hover:bg-[#F7F6F2] transition-colors cursor-pointer"
-            >
-              Retour à l’événement
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                localStorage.removeItem(TICKET_STORAGE_KEY);
+              } catch {
+                // Ignore
+              }
+              setReceipt(null);
+              setFullName('');
+              setEmail('');
+              setPhone('');
+              setAffiliation('');
+              setMessage('');
+            }}
+            className="w-full min-h-[44px] px-4 py-2 rounded-full bg-black/35 border border-white/15 text-xs font-semibold text-white hover:bg-black/55 transition-colors cursor-pointer"
+          >
+            Faire une nouvelle réservation
+          </button>
         </div>
       </div>
     );
   }
 
+  // Billet Reservation Screen: show only the clickable event card first, then sweep in the form on click
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Info Column on Desktop / Top Summary on Mobile */}
-      <aside className="lg:col-span-5 bg-[#0F1B33] text-white rounded-3xl p-6 space-y-5">
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-[#E7C873]">
+    <div className="px-5 pt-4 pb-6 space-y-5">
+      <header className="relative flex items-center justify-center min-h-[44px]">
+        <button
+          type="button"
+          onClick={showForm && !initialShowForm ? () => setShowForm(false) : onBackToEvent}
+          aria-label="Retour"
+          className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-sm font-bold text-white">
+          {showForm ? 'Réserver ma place' : 'Billet'}
+        </h1>
+      </header>
+
+      <button
+        type="button"
+        onClick={() => setShowForm(true)}
+        aria-expanded={showForm}
+        className="w-full text-left bg-black/30 hover:bg-black/45 active:scale-[0.985] transition-all border border-white/12 rounded-2xl p-4 space-y-2.5 cursor-pointer group"
+      >
+        <div className="space-y-1">
+          <p className="text-xs font-bold text-[#FFB800]">
             {EVENT_INFO.clubName} · {EVENT_INFO.edition}
           </p>
-          <h1 className="font-display text-3xl font-bold leading-tight">
-            Réserver votre place
-          </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Inscrivez-vous pour assister à la 3ème édition et recevoir votre
-            confirmation par email après validation par l’organisateur.
+          <p className="font-display text-xl font-bold text-white">
+            {EVENT_INFO.title}
+          </p>
+          <p className="text-xs text-slate-300">
+            {EVENT_INFO.date} · {EVENT_INFO.time} · {EVENT_INFO.venue}
           </p>
         </div>
 
-        <div className="border-t border-white/10 pt-4 space-y-2 text-sm text-slate-200">
-          <p>
-            <strong className="text-white">Date :</strong> {EVENT_INFO.date}
-          </p>
-          <p>
-            <strong className="text-white">Horaire :</strong>{' '}
-            <span className="font-mono-tabular">{EVENT_INFO.time}</span>
-          </p>
-          <p>
-            <strong className="text-white">Lieu :</strong> {EVENT_INFO.venue} ·{' '}
-            {EVENT_INFO.city}
-          </p>
-        </div>
-      </aside>
-
-      {/* Form Column */}
-      <section className="lg:col-span-7 bg-white border border-[#E5E2D9] rounded-3xl p-6 sm:p-8">
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-          {formError && (
-            <div
-              role="alert"
-              className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800"
-            >
-              {formError}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="fullName"
-                className="block text-sm font-semibold text-[#0F1B33]"
-              >
-                Nom complet *
-              </label>
-              <input
-                id="fullName"
-                type="text"
-                required
-                maxLength={VALIDATION_LIMITS.fullNameMax}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Ex. Salma El Amrani"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] text-sm text-[#0F1B33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="phone"
-                className="block text-sm font-semibold text-[#0F1B33]"
-              >
-                Téléphone *
-              </label>
-              <input
-                id="phone"
-                type="tel"
-                required
-                maxLength={VALIDATION_LIMITS.phoneMax}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Ex. 06 12 34 56 78"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] text-sm text-[#0F1B33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38]"
-              />
-            </div>
+        {!showForm && (
+          <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs font-bold text-[#FFB800]">
+            <span>Cliquer pour réserver</span>
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </div>
+        )}
+      </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="email"
-                className="block text-sm font-semibold text-[#0F1B33]"
-              >
-                Adresse email *
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                maxLength={VALIDATION_LIMITS.emailMax}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nom@exemple.com"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] text-sm text-[#0F1B33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="affiliation"
-                className="block text-sm font-semibold text-[#0F1B33]"
-              >
-                Filière / Établissement *
-              </label>
-              <input
-                id="affiliation"
-                type="text"
-                required
-                maxLength={VALIDATION_LIMITS.affiliationMax}
-                value={affiliation}
-                onChange={(e) => setAffiliation(e.target.value)}
-                placeholder="Ex. BTS Al Kendi · DSI 2"
-                className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] text-sm text-[#0F1B33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38]"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="message"
-                className="block text-sm font-semibold text-[#0F1B33]"
-              >
-                Message pour l’organisateur
-              </label>
-              <span className="text-xs text-[#64748B] font-mono-tabular">
-                {message.length}/{VALIDATION_LIMITS.messageMax}
-              </span>
-            </div>
-            <textarea
-              id="message"
-              rows={4}
-              maxLength={VALIDATION_LIMITS.messageMax}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Un mot ou une question pour l’équipe organisatrice (optionnel)..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DFDBD0] bg-[#FAF9F6] text-sm text-[#0F1B33] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B38]"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#C59B38] text-[#0F1B33] font-semibold text-base flex items-center justify-center gap-2 hover:bg-[#D4AD4C] active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+      {showForm && (
+        <form
+          onSubmit={handleSubmit}
+          className="animate-sweep-in bg-[#06070C] border border-white/12 rounded-3xl p-5 space-y-4"
+          noValidate
+        >
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-xl bg-red-950/80 border border-red-400/50 px-4 py-3 text-xs text-red-100"
           >
-            <Send className="w-4 h-4 shrink-0" />
-            <span>
-              {submitting ? 'Envoi en cours...' : 'Envoyer ma réservation'}
+            {formError}
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="fullName"
+            className="block text-xs font-semibold text-slate-200"
+          >
+            Nom complet *
+          </label>
+          <input
+            id="fullName"
+            type="text"
+            required
+            maxLength={VALIDATION_LIMITS.fullNameMax}
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Ex. Salma El Amrani"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="phone"
+            className="block text-xs font-semibold text-slate-200"
+          >
+            Téléphone *
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            required
+            maxLength={VALIDATION_LIMITS.phoneMax}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Ex. 06 12 34 56 78"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="email"
+            className="block text-xs font-semibold text-slate-200"
+          >
+            Adresse email *
+          </label>
+          <input
+            id="email"
+            type="email"
+            required
+            maxLength={VALIDATION_LIMITS.emailMax}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nom@exemple.com"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label
+            htmlFor="affiliation"
+            className="block text-xs font-semibold text-slate-200"
+          >
+            Filière / Établissement *
+          </label>
+          <input
+            id="affiliation"
+            type="text"
+            required
+            maxLength={VALIDATION_LIMITS.affiliationMax}
+            value={affiliation}
+            onChange={(e) => setAffiliation(e.target.value)}
+            placeholder="Ex. BTS Al Kendi · DSI 2"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="message"
+              className="block text-xs font-semibold text-slate-200"
+            >
+              Message pour l’organisateur
+            </label>
+            <span className="text-[11px] text-slate-400 font-mono-tabular">
+              {message.length}/{VALIDATION_LIMITS.messageMax}
             </span>
-          </button>
-        </form>
-      </section>
+          </div>
+          <textarea
+            id="message"
+            rows={3}
+            maxLength={VALIDATION_LIMITS.messageMax}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Un mot ou une question (optionnel)..."
+            className="w-full px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full min-h-[48px] px-6 py-3 rounded-full bg-[#FFB800] text-[#050842] font-bold text-sm flex items-center justify-center gap-2 hover:bg-[#FFD000] active:scale-[0.98] transition-all disabled:opacity-60 cursor-pointer"
+        >
+          <Send className="w-4 h-4 shrink-0" />
+          <span>{submitting ? 'Envoi en cours...' : 'Confirmer ma réservation'}</span>
+        </button>
+      </form>
+      )}
     </div>
   );
 }

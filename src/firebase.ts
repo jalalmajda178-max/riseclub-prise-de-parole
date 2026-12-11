@@ -1,20 +1,35 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reload,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
   signInWithPopup,
   User,
 } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const FIRESTORE_DATABASE_ID =
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId ||
   'ai-studio-d21c94d2-4ceb-4a32-bcc7-6c39e5c351a6';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+export const db =
+  typeof window !== 'undefined'
+    ? initializeFirestore(
+        app,
+        { experimentalForceLongPolling: true },
+        FIRESTORE_DATABASE_ID
+      )
+    : getFirestore(app, FIRESTORE_DATABASE_ID);
 export const auth = getAuth(app);
 
 const provider = new GoogleAuthProvider();
@@ -53,6 +68,34 @@ export const googleSignIn = async (): Promise<{
   }
 };
 
+export const emailPasswordSignIn = async (
+  email: string,
+  password: string
+): Promise<User> => {
+  try {
+    isSigningIn = true;
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    return credential.user;
+  } finally {
+    isSigningIn = false;
+  }
+};
+
+export const sendAdminVerificationEmail = async (): Promise<void> => {
+  if (!auth.currentUser) {
+    throw new Error('Aucun utilisateur connecté.');
+  }
+  await sendEmailVerification(auth.currentUser);
+};
+
+export const reloadCurrentUser = async (): Promise<User | null> => {
+  if (!auth.currentUser) return null;
+  await reload(auth.currentUser);
+  // Refresh ID token so Firestore rules immediately see updated email_verified claim
+  await auth.currentUser.getIdToken(true);
+  return auth.currentUser;
+};
+
 export const getAccessToken = (): string | null => {
   return cachedAccessToken;
 };
@@ -72,7 +115,9 @@ async function testConnection() {
     }
   }
 }
-void testConnection();
+if (typeof window !== 'undefined') {
+  void testConnection();
+}
 
 export enum OperationType {
   CREATE = 'create',

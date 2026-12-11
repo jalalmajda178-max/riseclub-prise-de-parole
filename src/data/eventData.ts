@@ -1,6 +1,10 @@
 import { ProgramStep } from '../types';
 
-export const ORGANIZER_EMAIL = 'jalalmajda178@gmail.com';
+export const ORGANIZER_EMAIL = 'rayanelmoattadide@yahoo.com';
+export const ADMIN_EMAILS = [
+  'rayanelmoattadide@yahoo.com',
+  'jalalmajda178@gmail.com',
+] as const;
 export const PROGRAMME_PDF_PATH = '/assets/aistudio/PROGRAMME_2026-2027_m_471b3dcb.pdf';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json
