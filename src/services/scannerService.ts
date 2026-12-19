@@ -31,6 +31,11 @@ export function buildScannerUrl(token: string): string {
   return `${window.location.origin}/?scan=${encodeURIComponent(token)}`;
 }
 
+export function buildTicketUrl(ticketId: string): string {
+  if (typeof window === 'undefined') return `/?ticket=${ticketId}`;
+  return `${window.location.origin}/?ticket=${encodeURIComponent(ticketId)}`;
+}
+
 export function extractTicketIdFromScan(rawValue: string): string | null {
   const trimmed = rawValue.trim();
   if (!trimmed) return null;

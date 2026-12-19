@@ -3,6 +3,7 @@ import { User } from 'firebase/auth';
 import { LayoutGrid, ShieldCheck, Ticket } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EventOverview } from './components/EventOverview';
+import { InvitationTicketView } from './components/InvitationTicketView';
 import { OrganizerDashboard } from './components/OrganizerDashboard';
 import { ProgrammeView } from './components/ProgrammeView';
 import { ReservationForm } from './components/ReservationForm';
@@ -24,8 +25,18 @@ function getScanTokenFromUrl(): string | null {
   return raw ? raw.trim() : null;
 }
 
+function getTicketIdFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('ticket');
+  return raw ? raw.trim() : null;
+}
+
 function AppContent() {
   const [scanToken] = useState<string | null>(() => getScanTokenFromUrl());
+  const [ticketId, setTicketId] = useState<string | null>(() =>
+    getTicketIdFromUrl()
+  );
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     isAdminRouteRequested() ? 'organizer' : 'event'
   );
@@ -35,17 +46,17 @@ function AppContent() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
-    if (scanToken) return;
+    if (scanToken || ticketId) return;
     const unsubscribe = initAuth((nextUser, nextToken) => {
       setUser(nextUser);
       setAccessToken(nextToken);
       setAuthReady(true);
     });
     return unsubscribe;
-  }, [scanToken]);
+  }, [scanToken, ticketId]);
 
   useEffect(() => {
-    if (scanToken) return;
+    if (scanToken || ticketId) return;
     const onHashChange = () => {
       if (isAdminRouteRequested()) {
         setActiveTab('organizer');
@@ -53,11 +64,25 @@ function AppContent() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [scanToken]);
+  }, [scanToken, ticketId]);
 
   // Dedicated scan-only mode for shared volunteer links (/?scan=<token>)
   if (scanToken) {
     return <SharedScannerView token={scanToken} />;
+  }
+
+  // Dedicated invitation view for accepted participants (/?ticket=<id>)
+  if (ticketId) {
+    return (
+      <InvitationTicketView
+        ticketId={ticketId}
+        onBackHome={() => {
+          window.history.replaceState(null, '', window.location.pathname);
+          setTicketId(null);
+          setActiveTab('event');
+        }}
+      />
+    );
   }
 
   const isSignedInAdmin =

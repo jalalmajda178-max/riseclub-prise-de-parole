@@ -19,6 +19,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Lock,
@@ -47,6 +48,7 @@ import {
 } from '../firebase';
 import {
   buildAcceptanceEmailTemplate,
+  buildGmailComposeUrl,
   sendEmailViaGmail,
 } from '../services/gmailService';
 import {
@@ -363,7 +365,7 @@ export function OrganizerDashboard({
         type: 'success',
         text:
           nextStatus === 'accepted'
-            ? `${reservation.fullName} a été accepté(e).`
+            ? `${reservation.fullName} a été accepté(e). Vous pouvez maintenant lui envoyer son invitation par email.`
             : `${reservation.fullName} a été refusé(e).`,
       });
     } catch (error) {
@@ -382,13 +384,44 @@ export function OrganizerDashboard({
     });
   };
 
+  const markReservationAcceptedAndSent = async (reservation: Reservation) => {
+    try {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'reservations', reservation.id), {
+        status: 'accepted',
+        emailSent: true,
+        emailSentAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(
+        doc(db, 'tickets', reservation.id),
+        {
+          fullName: reservation.fullName,
+          affiliation: reservation.affiliation,
+          status: 'accepted',
+          checkedIn: Boolean(reservation.checkedIn),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      await batch.commit();
+      setFeedbackBanner({
+        type: 'success',
+        text: `Invitation acceptée et marquée comme envoyée pour ${reservation.fullName}.`,
+      });
+      setSingleEmailModal(null);
+    } catch {
+      // External mail link still opens cleanly
+    }
+  };
+
   const confirmAndSendSingleEmail = async () => {
     if (!singleEmailModal) return;
     const token = accessToken || getAccessToken();
     if (!token) {
       setFeedbackBanner({
         type: 'error',
-        text: 'Autorisation Gmail requise : cliquez sur "Autoriser Gmail" pour obtenir un jeton d’envoi actif.',
+        text: 'Autorisation Gmail requise pour l’envoi automatique : cliquez sur « Autoriser l’envoi Gmail » ou utilisez « Ouvrir dans Gmail (web) » depuis le bouton Email du participant.',
       });
       setSingleEmailModal(null);
       return;
@@ -456,7 +489,7 @@ export function OrganizerDashboard({
     if (!token) {
       setFeedbackBanner({
         type: 'error',
-        text: 'Autorisation Gmail requise : reconnectez Gmail avant l’envoi groupé.',
+        text: 'Autorisation Gmail requise : cliquez sur « Autoriser l’envoi Gmail » ou envoyez chaque invitation via « Email → Ouvrir dans Gmail (web) ».',
       });
       setBatchModalOpen(false);
       return;
@@ -1170,39 +1203,30 @@ export function OrganizerDashboard({
               </div>
 
               <a
+                href={buildGmailComposeUrl({
+                  to: singleEmailModal.reservation.email,
+                  subject: singleEmailModal.subject,
+                  body: singleEmailModal.body,
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  markReservationAcceptedAndSent(singleEmailModal.reservation)
+                }
+                className="w-full min-h-[42px] rounded-full bg-white text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Ouvrir dans Gmail (web)</span>
+              </a>
+
+              <a
                 href={`mailto:${singleEmailModal.reservation.email}?subject=${encodeURIComponent(
                   singleEmailModal.subject
                 )}&body=${encodeURIComponent(singleEmailModal.body)}`}
-                onClick={async () => {
-                  try {
-                    const batch = writeBatch(db);
-                    batch.update(
-                      doc(db, 'reservations', singleEmailModal.reservation.id),
-                      {
-                        status: 'accepted',
-                        emailSent: true,
-                        emailSentAt: serverTimestamp(),
-                        updatedAt: serverTimestamp(),
-                      }
-                    );
-                    batch.set(
-                      doc(db, 'tickets', singleEmailModal.reservation.id),
-                      {
-                        fullName: singleEmailModal.reservation.fullName,
-                        affiliation: singleEmailModal.reservation.affiliation,
-                        status: 'accepted',
-                        checkedIn: Boolean(singleEmailModal.reservation.checkedIn),
-                        updatedAt: serverTimestamp(),
-                      },
-                      { merge: true }
-                    );
-                    await batch.commit();
-                    setSingleEmailModal(null);
-                  } catch {
-                    // mailto still opens cleanly
-                  }
-                }}
-                className="w-full min-h-[42px] rounded-full bg-white text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
+                onClick={() =>
+                  markReservationAcceptedAndSent(singleEmailModal.reservation)
+                }
+                className="w-full min-h-[40px] rounded-full border border-white/20 text-white text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-white/5"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Ouvrir dans mon app Mail</span>
@@ -1243,6 +1267,14 @@ export function OrganizerDashboard({
                 </li>
               ))}
             </ul>
+
+            {!accessToken && (
+              <div className="rounded-xl bg-[#FFB800]/10 border border-[#FFB800]/35 p-3 text-xs text-slate-100 leading-relaxed">
+                L’envoi groupé automatique nécessite d’autoriser Gmail. Sans
+                autorisation OAuth, utilisez le bouton <strong>Email</strong>{' '}
+                sur chaque participant puis <strong>Ouvrir dans Gmail (web)</strong>.
+              </div>
+            )}
 
             <div className="flex gap-2.5 pt-1">
               <button

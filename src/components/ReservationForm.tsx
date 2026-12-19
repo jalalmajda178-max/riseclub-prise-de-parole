@@ -1,7 +1,17 @@
-import React, { useState } from 'react';
-import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import React, { useEffect, useState } from 'react';
+import { doc, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { QRCodeSVG } from 'qrcode.react';
-import { ArrowLeft, ArrowRight, ChevronDown, Mail, Send } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Mail,
+  Send,
+  XCircle,
+} from 'lucide-react';
 import {
   EVENT_INFO,
   FILIERE_OPTIONS,
@@ -10,6 +20,7 @@ import {
 } from '../data/eventData';
 import { db, handleFirestoreError, OperationType } from '../firebase';
 import { generateReservationId } from '../services/scannerService';
+import { ReservationStatus } from '../types';
 import { StageVisual } from './StageVisual';
 
 const TICKET_STORAGE_KEY = 'rise_club_last_ticket_v1';
@@ -48,6 +59,42 @@ export function ReservationForm({
       return null;
     }
   });
+  const [ticketStatus, setTicketStatus] = useState<
+    'loading' | 'not_found' | ReservationStatus
+  >('pending');
+  const [ticketCheckedIn, setTicketCheckedIn] = useState(false);
+
+  useEffect(() => {
+    if (!receipt) {
+      setTicketStatus('pending');
+      setTicketCheckedIn(false);
+      return;
+    }
+
+    setTicketStatus('loading');
+    const unsubscribe = onSnapshot(
+      doc(db, 'tickets', receipt.id),
+      (snap) => {
+        if (!snap.exists()) {
+          setTicketStatus('not_found');
+          setTicketCheckedIn(false);
+          return;
+        }
+        const data = snap.data();
+        const nextStatus: ReservationStatus =
+          data.status === 'accepted' || data.status === 'declined'
+            ? data.status
+            : 'pending';
+        setTicketStatus(nextStatus);
+        setTicketCheckedIn(Boolean(data.checkedIn));
+      },
+      () => {
+        setTicketStatus('pending');
+      }
+    );
+
+    return unsubscribe;
+  }, [receipt]);
 
   const validateFields = (): string | null => {
     const trimmedName = fullName.trim();
@@ -144,6 +191,8 @@ export function ReservationForm({
         // Ignore storage write issues
       }
 
+      setTicketStatus('pending');
+      setTicketCheckedIn(false);
       setReceipt(nextReceipt);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -179,11 +228,233 @@ export function ReservationForm({
     return `mailto:${ORGANIZER_EMAIL}?subject=${subject}&body=${body}`;
   };
 
-  // Screen 1: Ticket View
+  const resetForNewRequest = () => {
+    try {
+      localStorage.removeItem(TICKET_STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setReceipt(null);
+    setTicketStatus('pending');
+    setTicketCheckedIn(false);
+    setFullName('');
+    setEmail('');
+    setPhone('');
+    setAffiliation('');
+    setMessage('');
+    setShowForm(true);
+  };
+
+  // Post-submit Screen: Show confirmation WITHOUT QR code until admin accepts
   if (receipt) {
+    if (ticketStatus === 'accepted') {
+      return (
+        <div className="px-5 pt-4 pb-6 space-y-5">
+          <header className="relative flex items-center justify-center min-h-[44px]">
+            <button
+              type="button"
+              onClick={onBackToEvent}
+              aria-label="Retour"
+              className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-sm font-bold text-white">Invitation</h1>
+          </header>
+
+          <article className="rounded-3xl overflow-hidden bg-[#060609] shadow-2xl border border-white/10">
+            <div className="relative h-44">
+              <StageVisual variant="main" className="w-full h-full" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-transparent to-black/20" />
+              <img
+                src="/rise-club-logo.png"
+                alt="Rise Club"
+                referrerPolicy="no-referrer"
+                className="absolute top-3.5 right-3.5 h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              />
+            </div>
+
+            <div className="px-6 pb-6 pt-2 space-y-5">
+              <div className="text-center space-y-1.5">
+                <p className="text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span>Demande acceptée</span>
+                </p>
+                <h2 className="font-display text-2xl font-bold text-white">
+                  {EVENT_INFO.title}
+                </h2>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  {EVENT_INFO.clubName} · {EVENT_INFO.edition} ·{' '}
+                  {EVENT_INFO.room}, {EVENT_INFO.venue}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-4 gap-y-4 text-xs pt-1">
+                <div className="space-y-0.5 min-w-0">
+                  <span className="block text-[11px] text-slate-400">Nom</span>
+                  <span className="block text-sm font-semibold text-white truncate">
+                    {receipt.fullName}
+                  </span>
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <span className="block text-[11px] text-slate-400">
+                    Filière
+                  </span>
+                  <span className="block text-sm font-semibold text-white truncate">
+                    {receipt.affiliation}
+                  </span>
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <span className="block text-[11px] text-slate-400">
+                    Référence
+                  </span>
+                  <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
+                    {receipt.id.slice(0, 14)}
+                  </span>
+                </div>
+                <div className="space-y-0.5 min-w-0">
+                  <span className="block text-[11px] text-slate-400">
+                    Téléphone
+                  </span>
+                  <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
+                    {receipt.phone}
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  <span className="block text-[11px] text-slate-400">Date</span>
+                  <span className="block text-sm font-semibold text-white">
+                    31 Déc 2026
+                  </span>
+                </div>
+                <div className="space-y-0.5">
+                  <span className="block text-[11px] text-slate-400">
+                    Horaire
+                  </span>
+                  <span className="block text-sm font-semibold font-mono-tabular text-white">
+                    {EVENT_INFO.time}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex flex-col items-center gap-2.5 text-center">
+                <div className="bg-white p-3 rounded-2xl shadow-lg">
+                  <QRCodeSVG
+                    value={receipt.id}
+                    size={156}
+                    level="M"
+                    bgColor="#FFFFFF"
+                    fgColor="#050842"
+                  />
+                </div>
+                <div className="space-y-0.5">
+                  {ticketCheckedIn ? (
+                    <p className="text-[11px] font-bold text-emerald-300">
+                      Entrée déjà validée
+                    </p>
+                  ) : (
+                    <p className="text-[11px] font-bold text-[#FFB800]">
+                      Présentez ce QR code à l’entrée
+                    </p>
+                  )}
+                  <p className="text-[11px] font-mono-tabular text-slate-400">
+                    {receipt.id}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <button
+            type="button"
+            onClick={resetForNewRequest}
+            className="w-full min-h-[44px] px-4 py-2 rounded-full bg-black/35 border border-white/15 text-xs font-semibold text-white hover:bg-black/55 transition-colors cursor-pointer"
+          >
+            Faire une nouvelle demande
+          </button>
+        </div>
+      );
+    }
+
+    if (ticketStatus === 'declined') {
+      return (
+        <div className="px-5 pt-4 pb-6 space-y-5">
+          <header className="relative flex items-center justify-center min-h-[44px]">
+            <button
+              type="button"
+              onClick={onBackToEvent}
+              aria-label="Retour"
+              className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-sm font-bold text-white">Statut de la demande</h1>
+          </header>
+
+          <article className="bg-[#06070C] border border-white/12 rounded-3xl p-6 text-center space-y-5">
+            <div className="w-14 h-14 rounded-full bg-rose-500/15 border border-rose-400/40 flex items-center justify-center mx-auto">
+              <XCircle className="w-7 h-7 text-rose-300" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="font-display text-2xl font-bold text-white">
+                Demande non retenue
+              </h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Votre demande pour <strong>{receipt.fullName}</strong> n’a pas
+                pu être retenue pour cette édition.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetForNewRequest}
+              className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold cursor-pointer"
+            >
+              Faire une nouvelle demande
+            </button>
+          </article>
+        </div>
+      );
+    }
+
+    if (ticketStatus === 'not_found') {
+      return (
+        <div className="px-5 pt-4 pb-6 space-y-5">
+          <header className="relative flex items-center justify-center min-h-[44px]">
+            <button
+              type="button"
+              onClick={onBackToEvent}
+              aria-label="Retour"
+              className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <h1 className="text-sm font-bold text-white">Billet</h1>
+          </header>
+
+          <article className="bg-[#06070C] border border-white/12 rounded-3xl p-6 text-center space-y-4">
+            <AlertCircle className="w-10 h-10 text-[#FFB800] mx-auto" />
+            <div className="space-y-1.5">
+              <h2 className="font-display text-2xl font-bold text-white">
+                Demande introuvable
+              </h2>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Votre ancienne demande n’est plus enregistrée. Vous pouvez
+                envoyer une nouvelle demande ci-dessous.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={resetForNewRequest}
+              className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold cursor-pointer"
+            >
+              Faire une nouvelle demande
+            </button>
+          </article>
+        </div>
+      );
+    }
+
     return (
       <div className="px-5 pt-4 pb-6 space-y-5">
-        {/* Top Bar matching Screen 1 */}
         <header className="relative flex items-center justify-center min-h-[44px]">
           <button
             type="button"
@@ -193,107 +464,76 @@ export function ReservationForm({
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-sm font-bold text-white">Billet</h1>
+          <h1 className="text-sm font-bold text-white">Demande reçue</h1>
         </header>
 
-        {/* Single Combined Ticket Card matching Screen 1 */}
-        <article className="rounded-3xl overflow-hidden bg-[#060609] shadow-2xl border border-white/10">
-          {/* Top Stage Artwork */}
-          <div className="relative h-44">
-            <StageVisual variant="main" className="w-full h-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-transparent to-black/20" />
+        <article className="rounded-3xl bg-[#06070C] shadow-2xl border border-white/12 p-6 space-y-5 text-center">
+          <div className="flex flex-col items-center gap-3">
             <img
               src="/rise-club-logo.png"
               alt="Rise Club"
               referrerPolicy="no-referrer"
-              className="absolute top-3.5 right-3.5 h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              className="h-10 w-auto object-contain"
             />
-          </div>
-
-          {/* Pure Black Ticket Details */}
-          <div className="px-6 pb-6 pt-2 space-y-5">
-            <div className="text-center space-y-1.5">
-              <h2 className="font-display text-2xl font-bold text-white">
-                {EVENT_INFO.title}
-              </h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {EVENT_INFO.clubName} · {EVENT_INFO.edition} · {EVENT_INFO.room},{' '}
-                {EVENT_INFO.venue}
-              </p>
-            </div>
-
-            {/* 2-Column Metadata Grid */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-4 text-xs pt-1">
-              <div className="space-y-0.5 min-w-0">
-                <span className="block text-[11px] text-slate-400">Nom</span>
-                <span className="block text-sm font-semibold text-white truncate">
-                  {receipt.fullName}
-                </span>
-              </div>
-              <div className="space-y-0.5 min-w-0">
-                <span className="block text-[11px] text-slate-400">
-                  Filière
-                </span>
-                <span className="block text-sm font-semibold text-white truncate">
-                  {receipt.affiliation}
-                </span>
-              </div>
-              <div className="space-y-0.5 min-w-0">
-                <span className="block text-[11px] text-slate-400">
-                  Référence
-                </span>
-                <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
-                  {receipt.id.slice(0, 14)}
-                </span>
-              </div>
-              <div className="space-y-0.5 min-w-0">
-                <span className="block text-[11px] text-slate-400">
-                  Téléphone
-                </span>
-                <span className="block text-sm font-semibold font-mono-tabular text-white truncate">
-                  {receipt.phone}
-                </span>
-              </div>
-              <div className="space-y-0.5">
-                <span className="block text-[11px] text-slate-400">Date</span>
-                <span className="block text-sm font-semibold text-white">
-                  31 Déc 2026
-                </span>
-              </div>
-              <div className="space-y-0.5">
-                <span className="block text-[11px] text-slate-400">
-                  Horaire
-                </span>
-                <span className="block text-sm font-semibold font-mono-tabular text-white">
-                  {EVENT_INFO.time}
-                </span>
-              </div>
-            </div>
-
-            {/* Real Scannable QR Code for Door Check-In */}
-            <div className="pt-4 border-t border-white/10 flex flex-col items-center gap-2.5 text-center">
-              <div className="bg-white p-3 rounded-2xl shadow-lg">
-                <QRCodeSVG
-                  value={receipt.id}
-                  size={156}
-                  level="M"
-                  bgColor="#FFFFFF"
-                  fgColor="#050842"
-                />
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-[11px] font-bold text-[#FFB800]">
-                  Présentez ce QR code à l’entrée
-                </p>
-                <p className="text-[11px] font-mono-tabular text-slate-400">
-                  {receipt.id}
-                </p>
-              </div>
+            <div className="w-14 h-14 rounded-full bg-[#FFB800]/15 border border-[#FFB800]/45 flex items-center justify-center">
+              <Clock className="w-7 h-7 text-[#FFB800]" />
             </div>
           </div>
+
+          <div className="space-y-2">
+            <h2 className="font-display text-2xl font-bold text-white">
+              Votre demande a bien été reçue
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Votre demande sera traitée dans les plus brefs délais par l’équipe{' '}
+              <strong>{EVENT_INFO.clubName}</strong>. Une fois acceptée, vous
+              recevrez votre invitation officielle par email à{' '}
+              <strong className="text-[#FFB800]">{receipt.email}</strong> (elle
+              s’affichera aussi ici automatiquement).
+            </p>
+          </div>
+
+          <div className="rounded-2xl bg-[#0A0E3F]/60 border border-white/10 p-4 text-left space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Nom</span>
+              <span className="font-semibold text-white truncate">
+                {receipt.fullName}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Filière</span>
+              <span className="font-semibold text-white">
+                {receipt.affiliation}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Téléphone</span>
+              <span className="font-mono-tabular text-white truncate">
+                {receipt.phone}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400">Référence</span>
+              <span className="font-mono-tabular text-slate-200 truncate">
+                {receipt.id}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <span className="text-slate-400">Statut</span>
+              <span className="font-bold text-[#FFB800]">
+                {ticketStatus === 'loading'
+                  ? 'Vérification...'
+                  : 'En attente de validation'}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            Pensez à vérifier vos courriers indésirables (spam) pour retrouver
+            votre email d’invitation dès validation.
+          </p>
         </article>
 
-        {/* Actions below Ticket */}
         <div className="space-y-2.5">
           <a
             href={buildMailtoOrganizerHref(receipt)}
@@ -305,22 +545,10 @@ export function ReservationForm({
 
           <button
             type="button"
-            onClick={() => {
-              try {
-                localStorage.removeItem(TICKET_STORAGE_KEY);
-              } catch {
-                // Ignore
-              }
-              setReceipt(null);
-              setFullName('');
-              setEmail('');
-              setPhone('');
-              setAffiliation('');
-              setMessage('');
-            }}
+            onClick={resetForNewRequest}
             className="w-full min-h-[44px] px-4 py-2 rounded-full bg-black/35 border border-white/15 text-xs font-semibold text-white hover:bg-black/55 transition-colors cursor-pointer"
           >
-            Faire une nouvelle réservation
+            Faire une nouvelle demande
           </button>
         </div>
       </div>

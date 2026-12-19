@@ -1,5 +1,6 @@
 import { EVENT_INFO } from '../data/eventData';
 import { Reservation } from '../types';
+import { buildTicketUrl } from './scannerService';
 
 function encodeBase64Url(str: string): string {
   const bytes = new TextEncoder().encode(str);
@@ -23,27 +24,47 @@ export function buildAcceptanceEmailTemplate(reservation: Reservation): {
   subject: string;
   body: string;
 } {
-  const subject = `Confirmation d'inscription — ${EVENT_INFO.clubName} (${EVENT_INFO.edition})`;
+  const invitationUrl = buildTicketUrl(reservation.id);
+  const subject = `Invitation officielle — ${EVENT_INFO.clubName} (${EVENT_INFO.edition})`;
 
   const body = [
     `Bonjour ${reservation.fullName},`,
     '',
-    `Nous avons le plaisir de vous informer que votre réservation pour assister à l'événement "${EVENT_INFO.title} — ${EVENT_INFO.edition}" organisé par le ${EVENT_INFO.clubName} a été ACCEPTÉE.`,
+    `Nous avons le plaisir de vous informer que votre demande de participation à l'événement "${EVENT_INFO.title} — ${EVENT_INFO.edition}" organisé par le ${EVENT_INFO.clubName} a été ACCEPTÉE.`,
     '',
     'Détails de votre invitation :',
-    `- Référence billet : ${reservation.id}`,
+    `- Référence : ${reservation.id}`,
     `- Date : ${EVENT_INFO.date}`,
     `- Horaire : ${EVENT_INFO.time}`,
     `- Lieu : ${EVENT_INFO.room}, ${EVENT_INFO.venue}, ${EVENT_INFO.city}`,
     `- Thème : "${EVENT_INFO.themeFrench}"`,
     '',
-    'Merci de présenter le QR code de votre billet (onglet « Billet » sur le site) 15 minutes avant le début de l’accueil (à partir de 07h45).',
+    'Votre invitation officielle avec QR code est disponible sur ce lien :',
+    invitationUrl,
+    '',
+    'Merci de présenter ce QR code à l’entrée 15 minutes avant le début de l’accueil (à partir de 07h45).',
     '',
     'À très bientôt,',
     `L'équipe ${EVENT_INFO.clubName} · ${EVENT_INFO.venue}`,
   ].join('\n');
 
   return { subject, body };
+}
+
+export function buildGmailComposeUrl(params: {
+  to: string;
+  subject: string;
+  body: string;
+}): string {
+  const { to, subject, body } = params;
+  const query = new URLSearchParams({
+    view: 'cm',
+    fs: '1',
+    to,
+    su: subject,
+    body,
+  });
+  return `https://mail.google.com/mail/?${query.toString()}`;
 }
 
 export function buildScannerInviteEmailTemplate(params: {
