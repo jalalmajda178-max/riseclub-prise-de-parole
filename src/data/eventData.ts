@@ -5,6 +5,19 @@ export const ADMIN_EMAILS = ['riseclubalkendi@gmail.com'] as const;
 export const PROGRAMME_PDF_PATH =
   '/assets/aistudio/Red_and_Beige_Elegant_Dinner_Party_Invitation_6e29c304.png';
 
+export const FILIERE_OPTIONS = [
+  '1DAI1',
+  '1DAI2',
+  '1DIA',
+  '1CG1',
+  '1CG2',
+  '2DAI1',
+  '2DAI2',
+  '2DIA',
+  '2CG1',
+  '2CG2',
+] as const;
+
 // Validation constants synchronized verbatim with firebase-blueprint.json
 export const VALIDATION_LIMITS = {
   fullNameMin: 2,

@@ -29,7 +29,7 @@
           "type": "string",
           "minLength": 2,
           "maxLength": 120,
-          "description": "Class, field of study, or institution."
+          "description": "BTS filière selected by the attendee."
         },
         "message": {
           "type": "string",
@@ -55,6 +55,20 @@
           "maxLength": 400,
           "description": "Internal organizer note."
         },
+        "checkedIn": {
+          "type": "boolean",
+          "description": "Indicates whether the attendee has checked in at the door."
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of ticket check-in."
+        },
+        "checkedInBy": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Admin or volunteer scanner label who validated the ticket."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -78,6 +92,110 @@
         "updatedAt"
       ]
     },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Non-PII check-in ticket mirror used by door QR scanners (no email or phone).",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "affiliation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"]
+        },
+        "checkedIn": {
+          "type": "boolean"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "checkedInBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lastScannerToken": {
+          "type": "string",
+          "pattern": "^scn_[0-9a-f]{32}$",
+          "maxLength": 36
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "affiliation",
+        "status",
+        "checkedIn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScannerInvite": {
+      "title": "ScannerInvite",
+      "description": "Revocable scan-only device invite token created by the admin for door staff.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 150,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^scn_[0-9a-f]{32}$",
+          "maxLength": 36
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "scanCount": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "label",
+        "token",
+        "active",
+        "scanCount",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AdminUser": {
       "title": "AdminUser",
       "description": "Trusted organizer admin user marker document.",
@@ -96,6 +214,14 @@
     "/reservations/{reservationId}": {
       "schema": { "$ref": "#/entities/Reservation" },
       "description": "Attendance reservations containing attendee PII; readable and updatable only by the organizer."
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/Ticket" },
+      "description": "Non-PII ticket check-in documents used for QR code validation at the venue entrance."
+    },
+    "/scanner_invites/{token}": {
+      "schema": { "$ref": "#/entities/ScannerInvite" },
+      "description": "Revocable scan-only invitations sent by email to volunteers for multi-device ticket scanning."
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },

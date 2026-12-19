@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
-  deleteDoc,
   doc,
   limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import {
@@ -16,6 +17,7 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ClipboardList,
   Download,
   Eye,
   EyeOff,
@@ -23,9 +25,11 @@ import {
   LogOut,
   Mail,
   Phone,
+  QrCode,
   RefreshCw,
   Search,
   Send,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -45,7 +49,13 @@ import {
   buildAcceptanceEmailTemplate,
   sendEmailViaGmail,
 } from '../services/gmailService';
+import {
+  formatCheckInTime,
+  processTicketScanAsAdmin,
+} from '../services/scannerService';
 import { Reservation, ReservationStatus } from '../types';
+import { ScannerShareManager } from './ScannerShareManager';
+import { TicketScanner } from './TicketScanner';
 
 interface OrganizerDashboardProps {
   authReady: boolean;
@@ -57,6 +67,7 @@ interface OrganizerDashboardProps {
 }
 
 type StatusFilter = 'all' | ReservationStatus;
+type AdminSection = 'reservations' | 'scanner' | 'share';
 
 interface SingleEmailModalState {
   reservation: Reservation;
@@ -73,6 +84,10 @@ export function OrganizerDashboard({
   onBack,
 }: OrganizerDashboardProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [ticketCheckIns, setTicketCheckIns] = useState<
+    Record<string, { checkedIn: boolean; checkedInAt?: unknown; checkedInBy?: string }>
+  >({});
+  const [adminSection, setAdminSection] = useState<AdminSection>('reservations');
   const [loadingList, setLoadingList] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
@@ -134,6 +149,9 @@ export function OrganizerDashboard({
             emailSent: Boolean(data.emailSent),
             emailSentAt: data.emailSentAt,
             adminNote: data.adminNote ? String(data.adminNote) : undefined,
+            checkedIn: Boolean(data.checkedIn),
+            checkedInAt: data.checkedInAt,
+            checkedInBy: data.checkedInBy ? String(data.checkedInBy) : undefined,
             createdAt: data.createdAt,
             updatedAt: data.updatedAt,
           };
@@ -147,23 +165,69 @@ export function OrganizerDashboard({
       }
     );
 
-    return unsubscribe;
+    const ticketsQuery = query(collection(db, 'tickets'), limit(200));
+    const unsubscribeTickets = onSnapshot(
+      ticketsQuery,
+      (snapshot) => {
+        const nextMap: Record<
+          string,
+          { checkedIn: boolean; checkedInAt?: unknown; checkedInBy?: string }
+        > = {};
+        snapshot.docs.forEach((d) => {
+          const data = d.data();
+          if (data.checkedIn) {
+            nextMap[d.id] = {
+              checkedIn: true,
+              checkedInAt: data.checkedInAt,
+              checkedInBy: data.checkedInBy ? String(data.checkedInBy) : undefined,
+            };
+          }
+        });
+        setTicketCheckIns(nextMap);
+      },
+      () => {
+        // Non-blocking fallback: reservation docs remain visible
+      }
+    );
+
+    return () => {
+      unsubscribe();
+      unsubscribeTickets();
+    };
   }, [authReady, user, isVerifiedOrganizer]);
 
+  const mergedReservations = useMemo(() => {
+    return reservations.map((r) => {
+      const liveCheckIn = ticketCheckIns[r.id];
+      if (liveCheckIn?.checkedIn) {
+        return {
+          ...r,
+          checkedIn: true,
+          checkedInAt: liveCheckIn.checkedInAt || r.checkedInAt,
+          checkedInBy: liveCheckIn.checkedInBy || r.checkedInBy,
+        };
+      }
+      return r;
+    });
+  }, [reservations, ticketCheckIns]);
+
   const stats = useMemo(() => {
-    const total = reservations.length;
-    const pending = reservations.filter((r) => r.status === 'pending').length;
-    const accepted = reservations.filter((r) => r.status === 'accepted').length;
-    const declined = reservations.filter((r) => r.status === 'declined').length;
-    const acceptedUnsent = reservations.filter(
+    const total = mergedReservations.length;
+    const pending = mergedReservations.filter((r) => r.status === 'pending').length;
+    const accepted = mergedReservations.filter((r) => r.status === 'accepted').length;
+    const declined = mergedReservations.filter((r) => r.status === 'declined').length;
+    const checkedIn = mergedReservations.filter(
+      (r) => r.status === 'accepted' && r.checkedIn
+    ).length;
+    const acceptedUnsent = mergedReservations.filter(
       (r) => r.status === 'accepted' && !r.emailSent
     );
-    return { total, pending, accepted, declined, acceptedUnsent };
-  }, [reservations]);
+    return { total, pending, accepted, declined, checkedIn, acceptedUnsent };
+  }, [mergedReservations]);
 
   const filteredReservations = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    return reservations.filter((item) => {
+    return mergedReservations.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (!term) return true;
       return (
@@ -172,7 +236,7 @@ export function OrganizerDashboard({
         item.affiliation.toLowerCase().includes(term)
       );
     });
-  }, [reservations, statusFilter, searchTerm]);
+  }, [mergedReservations, statusFilter, searchTerm]);
 
   const handleEmailPasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -277,10 +341,23 @@ export function OrganizerDashboard({
     setFeedbackBanner(null);
     const path = `reservations/${reservation.id}`;
     try {
-      await updateDoc(doc(db, 'reservations', reservation.id), {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'reservations', reservation.id), {
         status: nextStatus,
         updatedAt: serverTimestamp(),
       });
+      batch.set(
+        doc(db, 'tickets', reservation.id),
+        {
+          fullName: reservation.fullName,
+          affiliation: reservation.affiliation,
+          status: nextStatus,
+          checkedIn: Boolean(reservation.checkedIn),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      await batch.commit();
 
       setFeedbackBanner({
         type: 'success',
@@ -333,6 +410,17 @@ export function OrganizerDashboard({
         emailSentAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      await setDoc(
+        doc(db, 'tickets', singleEmailModal.reservation.id),
+        {
+          fullName: singleEmailModal.reservation.fullName,
+          affiliation: singleEmailModal.reservation.affiliation,
+          status: 'accepted',
+          checkedIn: Boolean(singleEmailModal.reservation.checkedIn),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
 
       setFeedbackBanner({
         type: 'success',
@@ -415,7 +503,10 @@ export function OrganizerDashboard({
     const path = `reservations/${deleteTarget.id}`;
     setActionBusyId(deleteTarget.id);
     try {
-      await deleteDoc(doc(db, 'reservations', deleteTarget.id));
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'reservations', deleteTarget.id));
+      batch.delete(doc(db, 'tickets', deleteTarget.id));
+      await batch.commit();
       setFeedbackBanner({
         type: 'success',
         text: `Réservation de ${deleteTarget.fullName} supprimée.`,
@@ -433,19 +524,21 @@ export function OrganizerDashboard({
       'Nom complet',
       'Email',
       'Téléphone',
-      'Filière / Établissement',
+      'Filière',
       'Statut',
+      'Entré(e)',
       'Email envoyé',
       'Message',
     ];
     const escapeCsv = (val: string) => `"${val.replace(/"/g, '""')}"`;
-    const rows = reservations.map((r) =>
+    const rows = mergedReservations.map((r) =>
       [
         r.fullName,
         r.email,
         r.phone,
         r.affiliation,
         r.status,
+        r.checkedIn ? 'Oui' : 'Non',
         r.emailSent ? 'Oui' : 'Non',
         r.message,
       ]
@@ -649,82 +742,147 @@ export function OrganizerDashboard({
         </div>
       ) : (
         <div className="space-y-4">
-          {/* Action Toolbar */}
-          <div className="bg-[#06070C] border border-white/12 rounded-2xl p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-slate-300 truncate">
-                {user.email}
-              </span>
-              <div className="flex items-center gap-2 shrink-0">
+          {/* Admin Mode Switcher: Reservations / QR Scanner / Share Links */}
+          <div
+            role="tablist"
+            aria-label="Sections organisateur"
+            className="grid grid-cols-3 gap-1 p-1 bg-black/40 border border-white/10 rounded-2xl"
+          >
+            {(
+              [
+                { id: 'reservations', label: 'Demandes', icon: ClipboardList },
+                { id: 'scanner', label: 'Scanner', icon: QrCode },
+                { id: 'share', label: 'Partager', icon: Share2 },
+              ] as { id: AdminSection; label: string; icon: typeof QrCode }[]
+            ).map((tab) => {
+              const active = adminSection === tab.id;
+              const Icon = tab.icon;
+              return (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={handleExportCsv}
-                  disabled={reservations.length === 0}
-                  aria-label="Exporter CSV"
-                  className="min-h-[36px] px-3 rounded-lg bg-white text-[#050842] text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setAdminSection(tab.id)}
+                  className={`min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#FFB800] text-[#050842]'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>CSV</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{tab.label}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  aria-label="Déconnexion"
-                  className="min-h-[36px] px-2.5 rounded-lg border border-white/15 text-xs text-slate-300 hover:text-white cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {!accessToken && (
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={isLoggingIn}
-                className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Mail className="w-4 h-4" />
-                <span>Autoriser l’envoi Gmail</span>
-              </button>
-            )}
-
-            {stats.acceptedUnsent.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setBatchModalOpen(true)}
-                className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>
-                  Envoyer aux acceptés ({stats.acceptedUnsent.length})
-                </span>
-              </button>
-            )}
+              );
+            })}
           </div>
 
-          {feedbackBanner && (
-            <div
-              role="status"
-              className={`rounded-xl p-3 border flex items-center justify-between gap-2 text-xs ${
-                feedbackBanner.type === 'success'
-                  ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-100'
-                  : 'bg-red-950/80 border-red-400/50 text-red-100'
-              }`}
-            >
-              <span>{feedbackBanner.text}</span>
-              <button
-                type="button"
-                onClick={() => setFeedbackBanner(null)}
-                className="p-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          {adminSection === 'scanner' ? (
+            <TicketScanner
+              headerMetric={
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="bg-black/30 border border-white/10 rounded-xl p-3 text-center">
+                    <p className="text-xl font-bold font-mono-tabular text-emerald-300">
+                      {stats.checkedIn}
+                    </p>
+                    <span className="text-[11px] text-slate-300">Entrés</span>
+                  </div>
+                  <div className="bg-black/30 border border-white/10 rounded-xl p-3 text-center">
+                    <p className="text-xl font-bold font-mono-tabular text-[#FFB800]">
+                      {stats.accepted}
+                    </p>
+                    <span className="text-[11px] text-slate-300">Acceptés</span>
+                  </div>
+                </div>
+              }
+              onValidateTicket={(ticketId) =>
+                processTicketScanAsAdmin(ticketId, user.email || ORGANIZER_EMAIL)
+              }
+            />
+          ) : adminSection === 'share' ? (
+            <ScannerShareManager
+              adminEmail={user.email || ORGANIZER_EMAIL}
+              accessToken={accessToken}
+              reservations={mergedReservations}
+            />
+          ) : (
+            <>
+              {/* Action Toolbar */}
+              <div className="bg-[#06070C] border border-white/12 rounded-2xl p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs text-slate-300 truncate">
+                    {user.email}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleExportCsv}
+                      disabled={reservations.length === 0}
+                      aria-label="Exporter CSV"
+                      className="min-h-[36px] px-3 rounded-lg bg-white text-[#050842] text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      aria-label="Déconnexion"
+                      className="min-h-[36px] px-2.5 rounded-lg border border-white/15 text-xs text-slate-300 hover:text-white cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
 
-          {/* Compact 4-Metric Row */}
-          <div className="grid grid-cols-4 gap-2">
+                {!accessToken && (
+                  <button
+                    type="button"
+                    onClick={handleGoogleLogin}
+                    disabled={isLoggingIn}
+                    className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>Autoriser l’envoi Gmail</span>
+                  </button>
+                )}
+
+                {stats.acceptedUnsent.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setBatchModalOpen(true)}
+                    className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>
+                      Envoyer aux acceptés ({stats.acceptedUnsent.length})
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {feedbackBanner && (
+                <div
+                  role="status"
+                  className={`rounded-xl p-3 border flex items-center justify-between gap-2 text-xs ${
+                    feedbackBanner.type === 'success'
+                      ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-100'
+                      : 'bg-red-950/80 border-red-400/50 text-red-100'
+                  }`}
+                >
+                  <span>{feedbackBanner.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFeedbackBanner(null)}
+                    className="p-1 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Compact 4-Metric Row */}
+              <div className="grid grid-cols-4 gap-2">
             <div className="bg-black/30 border border-white/10 rounded-xl p-2.5 text-center">
               <p className="text-lg font-bold font-mono-tabular text-white">
                 {stats.total}
@@ -868,6 +1026,19 @@ export function OrganizerDashboard({
                       </div>
                     )}
 
+                    {item.checkedIn && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
+                        <QrCode className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Entré(e)
+                          {formatCheckInTime(item.checkedInAt)
+                            ? ` à ${formatCheckInTime(item.checkedInAt)}`
+                            : ''}
+                          {item.checkedInBy ? ` · ${item.checkedInBy}` : ''}
+                        </span>
+                      </div>
+                    )}
+
                     {item.emailSent && (
                       <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
                         <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -924,6 +1095,8 @@ export function OrganizerDashboard({
                 );
               })}
             </div>
+          )}
+            </>
           )}
         </div>
       )}
@@ -1002,7 +1175,8 @@ export function OrganizerDashboard({
                 )}&body=${encodeURIComponent(singleEmailModal.body)}`}
                 onClick={async () => {
                   try {
-                    await updateDoc(
+                    const batch = writeBatch(db);
+                    batch.update(
                       doc(db, 'reservations', singleEmailModal.reservation.id),
                       {
                         status: 'accepted',
@@ -1011,6 +1185,18 @@ export function OrganizerDashboard({
                         updatedAt: serverTimestamp(),
                       }
                     );
+                    batch.set(
+                      doc(db, 'tickets', singleEmailModal.reservation.id),
+                      {
+                        fullName: singleEmailModal.reservation.fullName,
+                        affiliation: singleEmailModal.reservation.affiliation,
+                        status: 'accepted',
+                        checkedIn: Boolean(singleEmailModal.reservation.checkedIn),
+                        updatedAt: serverTimestamp(),
+                      },
+                      { merge: true }
+                    );
+                    await batch.commit();
                     setSingleEmailModal(null);
                   } catch {
                     // mailto still opens cleanly

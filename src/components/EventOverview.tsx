@@ -53,14 +53,12 @@ export function EventOverview({
           </div>
         </div>
 
-        <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-white/25 bg-[#050A72] shrink-0">
-          <img
-            src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
-            alt="Rise Club"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
-          />
-        </div>
+        <img
+          src="/rise-club-logo.png"
+          alt="Rise Club"
+          referrerPolicy="no-referrer"
+          className="h-11 w-auto object-contain shrink-0"
+        />
       </header>
 
       {/* Large Single Event Competition Poster Card */}
@@ -83,13 +81,13 @@ export function EventOverview({
             />
           )}
 
-          {/* Subtle top-left club badge inside poster */}
+          {/* Full Rise Club logo inside poster without border/frame */}
           <div className="absolute top-4 left-4 z-10">
             <img
-              src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
+              src="/rise-club-logo.png"
               alt="Rise Club"
               referrerPolicy="no-referrer"
-              className="h-9 w-auto rounded-xl object-contain bg-[#050A72]/90 p-1 border border-white/15"
+              className="h-10 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
             />
           </div>
 

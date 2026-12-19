@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { ArrowLeft, ArrowRight, Mail, Send } from 'lucide-react';
+import { doc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { QRCodeSVG } from 'qrcode.react';
+import { ArrowLeft, ArrowRight, ChevronDown, Mail, Send } from 'lucide-react';
 import {
   EVENT_INFO,
+  FILIERE_OPTIONS,
   ORGANIZER_EMAIL,
   VALIDATION_LIMITS,
 } from '../data/eventData';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { generateReservationId } from '../services/scannerService';
 import { StageVisual } from './StageVisual';
 
 const TICKET_STORAGE_KEY = 'rise_club_last_ticket_v1';
@@ -72,11 +75,8 @@ export function ReservationForm({
     ) {
       return `Le numéro de téléphone doit contenir entre ${VALIDATION_LIMITS.phoneMin} et ${VALIDATION_LIMITS.phoneMax} caractères.`;
     }
-    if (
-      trimmedAff.length < VALIDATION_LIMITS.affiliationMin ||
-      trimmedAff.length > VALIDATION_LIMITS.affiliationMax
-    ) {
-      return `La filière ou l’établissement doit contenir entre ${VALIDATION_LIMITS.affiliationMin} et ${VALIDATION_LIMITS.affiliationMax} caractères.`;
+    if (!FILIERE_OPTIONS.includes(trimmedAff as (typeof FILIERE_OPTIONS)[number])) {
+      return 'Veuillez choisir votre filière dans la liste.';
     }
     if (trimmedMsg.length > VALIDATION_LIMITS.messageMax) {
       return `Votre message ne doit pas dépasser ${VALIDATION_LIMITS.messageMax} caractères.`;
@@ -100,13 +100,13 @@ export function ReservationForm({
     const trimmedAff = affiliation.trim().slice(0, VALIDATION_LIMITS.affiliationMax);
     const trimmedMsg = message.trim().slice(0, VALIDATION_LIMITS.messageMax);
 
-    const randomSuffix = Math.random().toString(36).slice(2, 8);
-    const reservationId = `res_${Date.now()}_${randomSuffix}`;
+    const reservationId = generateReservationId();
     const path = `reservations/${reservationId}`;
 
     setSubmitting(true);
     try {
-      await setDoc(doc(db, 'reservations', reservationId), {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'reservations', reservationId), {
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone,
@@ -114,9 +114,20 @@ export function ReservationForm({
         message: trimmedMsg,
         status: 'pending',
         emailSent: false,
+        checkedIn: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      // Non-PII check-in ticket mirror (zero email/phone) for QR door scanners
+      batch.set(doc(db, 'tickets', reservationId), {
+        fullName: trimmedName,
+        affiliation: trimmedAff,
+        status: 'pending',
+        checkedIn: false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      await batch.commit();
 
       const nextReceipt: SubmittedReceipt = {
         id: reservationId,
@@ -161,7 +172,7 @@ export function ReservationForm({
         `Nom complet : ${data.fullName}`,
         `Email : ${data.email}`,
         `Téléphone : ${data.phone}`,
-        `Filière / Établissement : ${data.affiliation}`,
+        `Filière : ${data.affiliation}`,
         `Message : ${data.message || 'Aucun message supplémentaire.'}`,
       ].join('\n')
     );
@@ -192,10 +203,10 @@ export function ReservationForm({
             <StageVisual variant="main" className="w-full h-full" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-transparent to-black/20" />
             <img
-              src="/assets/aistudio/Screenshot_2026-12-08_093804_754a17f2.png"
+              src="/rise-club-logo.png"
               alt="Rise Club"
               referrerPolicy="no-referrer"
-              className="absolute top-3.5 right-3.5 h-8 w-auto rounded-lg object-contain bg-[#050A72]/90 p-1"
+              className="absolute top-3.5 right-3.5 h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
             />
           </div>
 
@@ -221,7 +232,7 @@ export function ReservationForm({
               </div>
               <div className="space-y-0.5 min-w-0">
                 <span className="block text-[11px] text-slate-400">
-                  Établissement
+                  Filière
                 </span>
                 <span className="block text-sm font-semibold text-white truncate">
                   {receipt.affiliation}
@@ -259,31 +270,25 @@ export function ReservationForm({
               </div>
             </div>
 
-            {/* White Barcode matching Screen 1 */}
-            <div className="pt-3 border-t border-white/10 space-y-1.5 text-center">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 260 44"
-                className="w-full h-11 text-white mx-auto"
-              >
-                {[
-                  4, 10, 14, 21, 25, 32, 36, 42, 49, 55, 62, 68, 72, 79, 86, 92,
-                  98, 106, 112, 118, 125, 130, 138, 145, 150, 158, 164, 170, 178,
-                  184, 190, 198, 204, 210, 218, 224, 231, 238, 244, 252,
-                ].map((x, idx) => (
-                  <rect
-                    key={x}
-                    x={x}
-                    y="2"
-                    width={idx % 3 === 0 ? 4 : idx % 2 === 0 ? 2 : 1.5}
-                    height="40"
-                    fill="currentColor"
-                  />
-                ))}
-              </svg>
-              <p className="text-[11px] font-mono-tabular text-slate-400">
-                En attente de validation · {receipt.email}
-              </p>
+            {/* Real Scannable QR Code for Door Check-In */}
+            <div className="pt-4 border-t border-white/10 flex flex-col items-center gap-2.5 text-center">
+              <div className="bg-white p-3 rounded-2xl shadow-lg">
+                <QRCodeSVG
+                  value={receipt.id}
+                  size={156}
+                  level="M"
+                  bgColor="#FFFFFF"
+                  fgColor="#050842"
+                />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[11px] font-bold text-[#FFB800]">
+                  Présentez ce QR code à l’entrée
+                </p>
+                <p className="text-[11px] font-mono-tabular text-slate-400">
+                  {receipt.id}
+                </p>
+              </div>
             </div>
           </div>
         </article>
@@ -443,18 +448,33 @@ export function ReservationForm({
             htmlFor="affiliation"
             className="block text-xs font-semibold text-slate-200"
           >
-            Filière / Établissement *
+            Filière *
           </label>
-          <input
-            id="affiliation"
-            type="text"
-            required
-            maxLength={VALIDATION_LIMITS.affiliationMax}
-            value={affiliation}
-            onChange={(e) => setAffiliation(e.target.value)}
-            placeholder="Ex. BTS Al Kendi · DSI 2"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-          />
+          <div className="relative">
+            <select
+              id="affiliation"
+              required
+              value={affiliation}
+              onChange={(e) => setAffiliation(e.target.value)}
+              className={`w-full min-h-[44px] pl-3.5 pr-10 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-[#FFB800] cursor-pointer ${
+                affiliation ? 'text-white' : 'text-slate-400'
+              }`}
+            >
+              <option value="" disabled className="bg-[#0A0E3F] text-slate-400">
+                Choisir votre filière...
+              </option>
+              {FILIERE_OPTIONS.map((option) => (
+                <option
+                  key={option}
+                  value={option}
+                  className="bg-[#0A0E3F] text-white"
+                >
+                  {option}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-4 h-4 text-slate-300 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          </div>
         </div>
 
         <div className="space-y-1.5">

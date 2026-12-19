@@ -10,6 +10,10 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidScannerToken(token) {
+      return token is string && token.size() == 36 && token.matches('^scn_[0-9a-f]{32}$');
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -32,6 +36,12 @@ service cloud.firestore {
       );
     }
 
+    function isActiveScannerToken(token) {
+      return isValidScannerToken(token) &&
+        exists(/databases/$(database)/documents/scanner_invites/$(token)) &&
+        get(/databases/$(database)/documents/scanner_invites/$(token)).data.active == true;
+    }
+
     function isValidReservationCore(data) {
       return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
         data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
@@ -52,11 +62,12 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'fullName', 'email', 'phone', 'affiliation',
-          'message', 'status', 'emailSent', 'createdAt', 'updatedAt'
+          'message', 'status', 'emailSent', 'checkedIn', 'createdAt', 'updatedAt'
         ]) &&
         isValidReservationCore(data) &&
         data.status == 'pending' &&
         data.emailSent == false &&
+        (!('checkedIn' in data) || data.checkedIn == false) &&
         data.createdAt == request.time &&
         data.updatedAt == request.time;
     }
@@ -68,12 +79,92 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'fullName', 'email', 'phone', 'affiliation', 'role',
-          'message', 'status', 'emailSent', 'emailSentAt', 'adminNote', 'createdAt', 'updatedAt'
+          'message', 'status', 'emailSent', 'emailSentAt', 'adminNote',
+          'checkedIn', 'checkedInAt', 'checkedInBy', 'createdAt', 'updatedAt'
         ]) &&
         isValidReservationCore(data) &&
         (!('role' in data) || data.role in ['participant', 'speaker']) &&
         (!('emailSentAt' in data) || data.emailSentAt is timestamp) &&
         (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 400)) &&
+        (!('checkedIn' in data) || data.checkedIn is bool) &&
+        (!('checkedInAt' in data) || data.checkedInAt is timestamp) &&
+        (!('checkedInBy' in data) || (data.checkedInBy is string && data.checkedInBy.size() <= 120)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTicketCore(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.affiliation is string && data.affiliation.size() >= 2 && data.affiliation.size() <= 120 &&
+        data.status in ['pending', 'accepted', 'declined'] &&
+        data.checkedIn is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTicketCreate(data) {
+      return data.keys().hasAll([
+          'fullName', 'affiliation', 'status', 'checkedIn', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'affiliation', 'status', 'checkedIn',
+          'checkedInAt', 'checkedInBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTicketCore(data) &&
+        (!('checkedInAt' in data) || data.checkedInAt is timestamp) &&
+        (!('checkedInBy' in data) || (data.checkedInBy is string && data.checkedInBy.size() <= 120)) &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTicketUpdate(data) {
+      return data.keys().hasAll([
+          'fullName', 'affiliation', 'status', 'checkedIn', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName', 'affiliation', 'status', 'checkedIn',
+          'checkedInAt', 'checkedInBy', 'lastScannerToken', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTicketCore(data) &&
+        (!('checkedInAt' in data) || data.checkedInAt is timestamp) &&
+        (!('checkedInBy' in data) || (data.checkedInBy is string && data.checkedInBy.size() <= 120)) &&
+        (!('lastScannerToken' in data) || isValidScannerToken(data.lastScannerToken)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidScannerInviteCore(data) {
+      return data.email is string && data.email.size() >= 5 && data.email.size() <= 150 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.label is string && data.label.size() <= 80 &&
+        isValidScannerToken(data.token) &&
+        data.active is bool &&
+        data.scanCount is number && data.scanCount >= 0 && data.scanCount <= 100000 &&
+        data.createdBy is string && data.createdBy.size() >= 5 && data.createdBy.size() <= 150 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScannerInviteCreate(data) {
+      return data.keys().hasAll([
+          'email', 'label', 'token', 'active', 'scanCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email', 'label', 'token', 'active', 'scanCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidScannerInviteCore(data) &&
+        data.active == true &&
+        data.scanCount == 0 &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidScannerInviteUpdate(data) {
+      return data.keys().hasAll([
+          'email', 'label', 'token', 'active', 'scanCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'email', 'label', 'token', 'active', 'scanCount', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidScannerInviteCore(data) &&
         data.updatedAt == request.time;
     }
 
@@ -85,8 +176,77 @@ service cloud.firestore {
         isValidId(reservationId) &&
         isValidReservationUpdate(incoming()) &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'emailSent', 'emailSentAt', 'adminNote', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'emailSent', 'emailSentAt', 'adminNote',
+          'checkedIn', 'checkedInAt', 'checkedInBy', 'updatedAt'
+        ]);
       allow delete: if isAdmin() && isValidId(reservationId);
+    }
+
+    match /tickets/{ticketId} {
+      allow get: if isValidId(ticketId);
+      allow list: if isAdmin();
+      allow create: if isValidId(ticketId) &&
+        isValidTicketCreate(incoming()) &&
+        (
+          isAdmin() ||
+          (
+            incoming().status == 'pending' &&
+            incoming().checkedIn == false &&
+            existsAfter(/databases/$(database)/documents/reservations/$(ticketId))
+          )
+        );
+      allow update: if isValidId(ticketId) &&
+        isValidTicketUpdate(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'affiliation', 'status', 'checkedIn',
+              'checkedInAt', 'checkedInBy', 'lastScannerToken', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'accepted' &&
+            existing().checkedIn == false &&
+            incoming().checkedIn == true &&
+            incoming().checkedInAt == request.time &&
+            'lastScannerToken' in incoming() &&
+            isActiveScannerToken(incoming().lastScannerToken) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'checkedIn', 'checkedInAt', 'checkedInBy', 'lastScannerToken', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    match /scanner_invites/{token} {
+      allow get: if isValidScannerToken(token);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidScannerToken(token) &&
+        isValidScannerInviteCreate(incoming()) &&
+        incoming().token == token;
+      allow update: if isValidScannerToken(token) &&
+        isValidScannerInviteUpdate(incoming()) &&
+        incoming().token == existing().token &&
+        incoming().email == existing().email &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['active', 'label', 'updatedAt'])
+          ) ||
+          (
+            existing().active == true &&
+            incoming().scanCount == existing().scanCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['scanCount', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidScannerToken(token);
     }
 
     match /admins/{adminId} {

@@ -13,6 +13,32 @@ export interface Reservation {
   emailSent: boolean;
   emailSentAt?: unknown;
   adminNote?: string;
+  checkedIn?: boolean;
+  checkedInAt?: unknown;
+  checkedInBy?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface TicketRecord {
+  id: string;
+  fullName: string;
+  affiliation: string;
+  status: ReservationStatus;
+  checkedIn: boolean;
+  checkedInAt?: unknown;
+  checkedInBy?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface ScannerInvite {
+  token: string;
+  email: string;
+  label: string;
+  active: boolean;
+  scanCount: number;
+  createdBy: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

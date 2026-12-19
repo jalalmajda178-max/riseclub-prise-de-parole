@@ -6,6 +6,7 @@ import { EventOverview } from './components/EventOverview';
 import { OrganizerDashboard } from './components/OrganizerDashboard';
 import { ProgrammeView } from './components/ProgrammeView';
 import { ReservationForm } from './components/ReservationForm';
+import { SharedScannerView } from './components/SharedScannerView';
 import { ADMIN_EMAILS } from './data/eventData';
 import { initAuth } from './firebase';
 import { AppTab } from './types';
@@ -13,13 +14,18 @@ import { AppTab } from './types';
 function isAdminRouteRequested(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  return (
-    window.location.hash === '#admin' ||
-    params.has('admin')
-  );
+  return window.location.hash === '#admin' || params.has('admin');
+}
+
+function getScanTokenFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const raw = params.get('scan');
+  return raw ? raw.trim() : null;
 }
 
 function AppContent() {
+  const [scanToken] = useState<string | null>(() => getScanTokenFromUrl());
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     isAdminRouteRequested() ? 'organizer' : 'event'
   );
@@ -29,15 +35,17 @@ function AppContent() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
+    if (scanToken) return;
     const unsubscribe = initAuth((nextUser, nextToken) => {
       setUser(nextUser);
       setAccessToken(nextToken);
       setAuthReady(true);
     });
     return unsubscribe;
-  }, []);
+  }, [scanToken]);
 
   useEffect(() => {
+    if (scanToken) return;
     const onHashChange = () => {
       if (isAdminRouteRequested()) {
         setActiveTab('organizer');
@@ -45,7 +53,12 @@ function AppContent() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [scanToken]);
+
+  // Dedicated scan-only mode for shared volunteer links (/?scan=<token>)
+  if (scanToken) {
+    return <SharedScannerView token={scanToken} />;
+  }
 
   const isSignedInAdmin =
     Boolean(user?.email) &&
