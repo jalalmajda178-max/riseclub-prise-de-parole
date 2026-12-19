@@ -5,7 +5,7 @@
 2. **State Integrity on Creation**: Publicly submitted reservations MUST start with `status == 'pending'` and `emailSent == false`. Clients cannot self-approve or inject `adminNote` or `emailSentAt` on creation.
 3. **Strict Key & Size Enforcement**: Every document write is strictly bounded by `hasAll` + `hasOnly` (no shadow fields) and explicit string `.size()` limits to prevent storage exhaustion.
 4. **Immutable Audit Fields**: `createdAt` is pinned to `request.time` on creation and immutable on update. `updatedAt` is pinned to `request.time` on both create and update.
-5. **Email Verification Gate**: Admin privilege via email (`jalalmajda178@gmail.com`) strictly requires `request.auth.token.email_verified == true`.
+5. **Email Verification Gate**: Admin privilege via email (`riseclubalkendi@gmail.com`) strictly requires `request.auth.token.email_verified == true`.
 6. **Public Metadata Isolation**: `/event_meta/public` contains only aggregate counts (`maxSeats`, `acceptedCount`, `reservationsOpen`, `updatedAt`) with zero PII, readable via `get` only.
 
 ## 2. The "Dirty Dozen" Adversarial Payloads
@@ -16,7 +16,7 @@
 5. **Malformed ID Poisoning**: Create reservation at `/reservations/bad id with spaces!`. -> Expected: `PERMISSION_DENIED`.
 6. **Unauthenticated PII Read**: Unauthenticated `get` or `list` on `/reservations`. -> Expected: `PERMISSION_DENIED`.
 7. **Non-Admin Signed-In PII Scraping**: Authenticated non-admin user runs `list` on `/reservations`. -> Expected: `PERMISSION_DENIED`.
-8. **Unverified Admin Email Spoof**: User with `email == 'jalalmajda178@gmail.com'` and `email_verified == false` attempts `list` on `/reservations`. -> Expected: `PERMISSION_DENIED`.
+8. **Unverified Admin Email Spoof**: User with `email == 'riseclubalkendi@gmail.com'` and `email_verified == false` attempts `list` on `/reservations`. -> Expected: `PERMISSION_DENIED`.
 9. **Unauthorized Reservation Update**: Non-admin user tries to update `status` to `"accepted"`. -> Expected: `PERMISSION_DENIED`.
 10. **Immutable `createdAt` Tampering**: Admin attempts to modify `createdAt` during update. -> Expected: `PERMISSION_DENIED`.
 11. **Admin Privilege Escalation**: Signed-in non-admin tries to write `/admins/{uid}`. -> Expected: `PERMISSION_DENIED`.

@@ -48,7 +48,7 @@ export function EventOverview({
           <div className="flex items-center gap-1.5 text-xs text-slate-300">
             <MapPin className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
             <span className="truncate">
-              {EVENT_INFO.venue}, {EVENT_INFO.city}
+              {EVENT_INFO.room} · {EVENT_INFO.venue}, {EVENT_INFO.city}
             </span>
           </div>
         </div>
@@ -98,11 +98,14 @@ export function EventOverview({
 
           <div className="absolute bottom-0 left-0 right-0 p-5 z-10 flex items-end justify-between gap-3">
             <div className="space-y-1 min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#FFB800]">
+                Soft Skills · {EVENT_INFO.edition}
+              </p>
               <h2 className="text-xl font-bold text-white leading-tight">
                 {EVENT_INFO.title}
               </h2>
               <p className="text-xs text-slate-200 font-medium">
-                {EVENT_INFO.edition} · {EVENT_INFO.date} ·{' '}
+                {EVENT_INFO.date} ·{' '}
                 <span className="font-mono-tabular">{EVENT_INFO.time}</span>
               </p>
             </div>

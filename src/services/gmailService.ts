@@ -33,7 +33,7 @@ export function buildAcceptanceEmailTemplate(reservation: Reservation): {
     'Détails de votre invitation :',
     `- Date : ${EVENT_INFO.date}`,
     `- Horaire : ${EVENT_INFO.time}`,
-    `- Lieu : ${EVENT_INFO.venue}, ${EVENT_INFO.city}`,
+    `- Lieu : ${EVENT_INFO.room}, ${EVENT_INFO.venue}, ${EVENT_INFO.city}`,
     `- Thème : "${EVENT_INFO.themeFrench}"`,
     '',
     'Merci de vous présenter 15 minutes avant le début de l’accueil (à partir de 07h45).',

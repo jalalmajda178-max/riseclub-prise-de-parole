@@ -155,7 +155,7 @@ export function ReservationForm({
       [
         `Bonjour,`,
         ``,
-        `Je souhaite réserver une place pour assister à l'événement "${EVENT_INFO.title} — ${EVENT_INFO.edition}" (${EVENT_INFO.date}, ${EVENT_INFO.venue}).`,
+        `Je souhaite réserver une place pour assister à l'événement "${EVENT_INFO.title} — ${EVENT_INFO.edition}" (${EVENT_INFO.date}, ${EVENT_INFO.room}, ${EVENT_INFO.venue}).`,
         ``,
         `Référence : ${data.id}`,
         `Nom complet : ${data.fullName}`,
@@ -206,7 +206,7 @@ export function ReservationForm({
                 {EVENT_INFO.title}
               </h2>
               <p className="text-xs text-slate-400 leading-relaxed">
-                {EVENT_INFO.clubName} · {EVENT_INFO.edition} ·{' '}
+                {EVENT_INFO.clubName} · {EVENT_INFO.edition} · {EVENT_INFO.room},{' '}
                 {EVENT_INFO.venue}
               </p>
             </div>
@@ -353,7 +353,8 @@ export function ReservationForm({
             {EVENT_INFO.title}
           </p>
           <p className="text-xs text-slate-300">
-            {EVENT_INFO.date} · {EVENT_INFO.time} · {EVENT_INFO.venue}
+            {EVENT_INFO.date} · {EVENT_INFO.time} · {EVENT_INFO.room},{' '}
+            {EVENT_INFO.venue}
           </p>
         </div>
 

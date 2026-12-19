@@ -1,8 +1,9 @@
 import { ProgramStep } from '../types';
 
-export const ORGANIZER_EMAIL = 'jalalmajda178@gmail.com';
-export const ADMIN_EMAILS = ['jalalmajda178@gmail.com'] as const;
-export const PROGRAMME_PDF_PATH = '/assets/aistudio/PROGRAMME_2026-2027_m_471b3dcb.pdf';
+export const ORGANIZER_EMAIL = 'riseclubalkendi@gmail.com';
+export const ADMIN_EMAILS = ['riseclubalkendi@gmail.com'] as const;
+export const PROGRAMME_PDF_PATH =
+  '/assets/aistudio/Red_and_Beige_Elegant_Dinner_Party_Invitation_6e29c304.png';
 
 // Validation constants synchronized verbatim with firebase-blueprint.json
 export const VALIDATION_LIMITS = {
@@ -22,26 +23,36 @@ export const VALIDATION_LIMITS = {
 export const EVENT_INFO = {
   clubName: 'Rise Club',
   title: 'Prise de Parole en Public',
-  subtitle: 'La prise de parole en public · Soft Skills',
+  subtitle: 'SOFT SKILLS · La prise de parole en public',
   edition: '3ème Édition',
-  date: 'Jeudi 31 Décembre 2026',
+  date: '31 Décembre 2026',
   time: '08h00 – 12h00',
   venue: 'Centre BTS Al Kendi',
+  room: 'Salle de Conférence',
   city: 'Casablanca',
   themeFrench: 'La communication à l’épreuve du vrai',
   themeArabic: 'التواصل ماشي غير هضرة',
-  themeEnglish: 'Credibility is the Foundation of Trust',
+  themeEnglish: 'Credibility Is the Foundation of Trust',
 } as const;
 
 export const PROGRAMME_STEPS: ProgramStep[] = [
   {
     number: '01',
-    title: 'Accueil',
+    title: 'Accueil des participants',
     category: 'ouverture',
-    summary: 'Accueil des participants, des invités et des candidats au Centre BTS Al Kendi.',
+    summary: 'Accueil du public, des candidats et des membres du jury.',
   },
   {
     number: '02',
+    title: 'Ouverture officielle',
+    category: 'ouverture',
+    bullets: [
+      'Récitation de versets du Saint Coran.',
+      'Hymne national.',
+    ],
+  },
+  {
+    number: '03',
     title: 'Cérémonie d’ouverture',
     category: 'ouverture',
     bullets: [
@@ -50,81 +61,80 @@ export const PROGRAMME_STEPS: ProgramStep[] = [
     ],
   },
   {
-    number: '03',
+    number: '04',
     title: 'Présentation du thème et de ses enjeux',
     category: 'ouverture',
     themeTriptych: {
       french: 'La communication à l’épreuve du vrai',
       arabic: 'التواصل ماشي غير هضرة',
-      english: 'Credibility is the Foundation of Trust',
+      english: 'Credibility Is the Foundation of Trust',
     },
-  },
-  {
-    number: '04',
-    title: 'Séquence inspirante',
-    category: 'ouverture',
-    bullets: [
-      'Témoignages et retours d’expérience autour de la communication, de l’éloquence et de la confiance en soi.',
-    ],
   },
   {
     number: '05',
-    title: 'Première partie de la compétition',
-    category: 'competition',
-    bullets: ['Présentation des prestations des candidats.'],
+    title: 'Séquence inspirante',
+    category: 'ouverture',
+    summary:
+      'Témoignages et retours d’expérience sur la communication, l’éloquence et la confiance en soi.',
   },
   {
     number: '06',
-    title: 'Intermède théâtral',
-    category: 'scene',
-    sketchDetails: {
-      title: 'Sketch : « L’influenceur aux mille visages »',
-      theme: 'Les apparences et la crédibilité sur les réseaux sociaux.',
-      synopsis:
-        'Un étudiant joue le rôle d’un influenceur qui affiche une vie luxueuse sur les réseaux sociaux : voyages, restaurants, vêtements de marque… Dans la réalité, il emprunte les affaires de ses amis, simule ses voyages et n’a même pas de quoi payer son café ! Ses amis finissent par dévoiler ses contradictions devant ses abonnés.',
-      message: 'L’image que l’on construit ne reflète pas toujours la réalité.',
-    },
+    title: 'Compétition – première partie',
+    category: 'competition',
+    summary: 'Prestations des candidats.',
   },
   {
     number: '07',
-    title: 'Deuxième partie de la compétition',
-    category: 'competition',
-    bullets: ['Poursuite des prestations oratoires.'],
+    title: 'Intermède théâtral',
+    category: 'scene',
+    sketchDetails: {
+      title: 'Sketch : « L’influenceur aux mille visages ».',
+      theme: 'les apparences et la crédibilité sur les réseaux sociaux.',
+      message:
+        'Au-delà du rire, un message : l’image que l’on construit ne reflète pas toujours la réalité.',
+    },
   },
   {
     number: '08',
-    title: 'Intermède musical',
-    category: 'scene',
-    summary: 'Pause artistique et musicale avant les échanges avec la salle.',
+    title: 'Compétition – deuxième partie',
+    category: 'competition',
+    summary: 'Suite des prestations des candidats.',
   },
   {
     number: '09',
-    title: 'Séquence interactive',
+    title: 'Intermède musical',
     category: 'scene',
-    bullets: ['Échange avec le public.'],
+    summary: 'Chansons interprétées par l’étudiante Hiba FADLI.',
   },
   {
     number: '10',
-    title: 'Délibération du jury',
-    category: 'cloture',
-    summary: 'Évaluation des prestations oratoires par les membres du jury.',
+    title: 'Séquence interactive',
+    category: 'scene',
+    summary: 'Échange avec le public.',
   },
   {
     number: '11',
-    title: 'Remise des prix et des certificats de participation',
+    title: 'Délibération du jury',
     category: 'cloture',
-    summary: 'Distinction des lauréats et remise des attestations aux participants.',
+    summary: 'Pause musicale suivie de l’annonce des résultats.',
   },
   {
     number: '12',
-    title: 'Allocution de clôture et remerciements',
+    title: 'Remise des prix et des certificats',
     category: 'cloture',
-    summary: 'Mot de fin du Rise Club et remerciements aux encadrants, jury et partenaires.',
+    summary:
+      'Remise des prix aux lauréats et des certificats de participation à l’ensemble des candidats.',
   },
   {
     number: '13',
+    title: 'Allocution de clôture',
+    category: 'cloture',
+    summary: 'Mot de clôture et remerciements.',
+  },
+  {
+    number: '14',
     title: 'Photo souvenir et moment de convivialité',
     category: 'cloture',
-    summary: 'Clôture conviviale et photo collective de la 3ème édition.',
+    summary: 'Photo de groupe, puis temps de partage et de rencontre.',
   },
 ];

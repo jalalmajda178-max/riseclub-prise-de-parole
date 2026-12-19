@@ -31,7 +31,7 @@ export interface ProgramStep {
   sketchDetails?: {
     title: string;
     theme: string;
-    synopsis: string;
+    synopsis?: string;
     message: string;
   };
 }
