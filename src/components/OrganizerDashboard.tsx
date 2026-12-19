@@ -17,29 +17,22 @@ import {
   Check,
   CheckCircle2,
   Download,
-  Eye,
-  EyeOff,
-  Lock,
   LogOut,
   Mail,
   Phone,
-  RefreshCw,
   Search,
   Send,
   Trash2,
   X,
 } from 'lucide-react';
-import { ADMIN_EMAILS, ORGANIZER_EMAIL } from '../data/eventData';
+import { ADMIN_EMAILS } from '../data/eventData';
 import {
   db,
-  emailPasswordSignIn,
   getAccessToken,
   googleSignIn,
   handleFirestoreError,
   logout,
   OperationType,
-  reloadCurrentUser,
-  sendAdminVerificationEmail,
 } from '../firebase';
 import {
   buildAcceptanceEmailTemplate,
@@ -75,11 +68,6 @@ export function OrganizerDashboard({
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
-  const [isCheckingVerification, setIsCheckingVerification] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -174,42 +162,6 @@ export function OrganizerDashboard({
     });
   }, [reservations, statusFilter, searchTerm]);
 
-  const handleEmailPasswordLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedEmail = loginEmail.trim();
-    if (!trimmedEmail || !loginPassword) {
-      setAuthError('Veuillez saisir votre email et votre mot de passe.');
-      return;
-    }
-
-    setIsLoggingIn(true);
-    setAuthError(null);
-    try {
-      const signedInUser = await emailPasswordSignIn(trimmedEmail, loginPassword);
-      onUserRefresh(signedInUser);
-      setLoginPassword('');
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      if (msg.includes('auth/operation-not-allowed')) {
-        setAuthError(
-          'Activez le fournisseur « Email/Mot de passe » dans Firebase Authentication pour cet email.'
-        );
-      } else if (
-        msg.includes('auth/invalid-credential') ||
-        msg.includes('auth/wrong-password') ||
-        msg.includes('auth/user-not-found')
-      ) {
-        setAuthError('Email ou mot de passe incorrect.');
-      } else if (msg.includes('auth/too-many-requests')) {
-        setAuthError('Trop de tentatives. Veuillez réessayer dans un moment.');
-      } else {
-        setAuthError(`Connexion impossible : ${msg}`);
-      }
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
   const handleGoogleLogin = async () => {
     setIsLoggingIn(true);
     setAuthError(null);
@@ -222,41 +174,6 @@ export function OrganizerDashboard({
       setAuthError(`Connexion annulée ou impossible : ${msg}`);
     } finally {
       setIsLoggingIn(false);
-    }
-  };
-
-  const handleSendVerification = async () => {
-    setIsCheckingVerification(true);
-    setVerificationNotice(null);
-    try {
-      await sendAdminVerificationEmail();
-      setVerificationNotice(
-        `Lien de vérification envoyé à ${user?.email}. Ouvrez le lien puis cliquez sur « J’ai vérifié mon email ».`
-      );
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      setVerificationNotice(`Envoi impossible : ${msg}`);
-    } finally {
-      setIsCheckingVerification(false);
-    }
-  };
-
-  const handleRefreshVerification = async () => {
-    setIsCheckingVerification(true);
-    setVerificationNotice(null);
-    try {
-      const updated = await reloadCurrentUser();
-      onUserRefresh(updated);
-      if (updated && !updated.emailVerified) {
-        setVerificationNotice(
-          'Email non encore vérifié. Cliquez sur le lien reçu dans votre boîte mail.'
-        );
-      }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      setVerificationNotice(`Actualisation impossible : ${msg}`);
-    } finally {
-      setIsCheckingVerification(false);
     }
   };
 
@@ -503,79 +420,6 @@ export function OrganizerDashboard({
             </div>
           )}
 
-          <form onSubmit={handleEmailPasswordLogin} className="space-y-3.5" noValidate>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="adminEmail"
-                className="block text-xs font-semibold text-slate-200"
-              >
-                Email administrateur
-              </label>
-              <input
-                id="adminEmail"
-                type="email"
-                autoComplete="email"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder={ORGANIZER_EMAIL}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="adminPassword"
-                className="block text-xs font-semibold text-slate-200"
-              >
-                Mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="adminPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full min-h-[44px] pl-3.5 pr-11 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={
-                    showPassword
-                      ? 'Masquer le mot de passe'
-                      : 'Afficher le mot de passe'
-                  }
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full min-h-[48px] px-6 py-3 rounded-full bg-[#FFB800] hover:bg-[#FFD000] active:scale-[0.98] transition-all text-[#050842] font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <Lock className="w-4 h-4 shrink-0" />
-              <span>{isLoggingIn ? 'Connexion...' : 'Se connecter'}</span>
-            </button>
-          </form>
-
-          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <div className="h-px flex-1 bg-white/10" />
-            <span>ou</span>
-            <div className="h-px flex-1 bg-white/10" />
-          </div>
-
           <button
             type="button"
             onClick={handleGoogleLogin}
@@ -615,7 +459,7 @@ export function OrganizerDashboard({
             </div>
           </button>
         </div>
-      ) : !isOrganizer ? (
+      ) : !isVerifiedOrganizer ? (
         <div className="bg-[#06070C] border border-white/12 rounded-3xl p-6 space-y-4">
           <div className="flex items-start gap-3 text-[#FFB800]">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
@@ -638,57 +482,6 @@ export function OrganizerDashboard({
             <LogOut className="w-4 h-4" />
             <span>Déconnexion</span>
           </button>
-        </div>
-      ) : !isVerifiedOrganizer ? (
-        <div className="bg-[#06070C] border border-white/12 rounded-3xl p-6 space-y-4">
-          <div className="flex items-start gap-3 text-[#FFB800]">
-            <Mail className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-white">
-                Vérification de l’email requise
-              </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Pour protéger les données des participants, confirmez l’adresse{' '}
-                <strong>{user.email}</strong> avant d’accéder aux réservations.
-              </p>
-            </div>
-          </div>
-
-          {verificationNotice && (
-            <div className="rounded-xl bg-[#0A0E3F]/80 border border-white/15 p-3 text-xs text-slate-200">
-              {verificationNotice}
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              disabled={isCheckingVerification}
-              onClick={handleSendVerification}
-              className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>Envoyer l’email de vérification</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isCheckingVerification}
-              onClick={handleRefreshVerification}
-              className="w-full min-h-[44px] px-4 py-2 rounded-full border border-white/20 text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>J’ai vérifié mon email</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="w-full min-h-[40px] px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer"
-            >
-              Déconnexion
-            </button>
-          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -1062,7 +855,7 @@ export function OrganizerDashboard({
                 className="w-full min-h-[42px] rounded-full bg-white text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
               >
                 <Mail className="w-3.5 h-3.5" />
-                <span>Ouvrir dans mon app Mail (Yahoo / Outlook)</span>
+                <span>Ouvrir dans mon app Mail</span>
               </a>
             </div>
           </div>
