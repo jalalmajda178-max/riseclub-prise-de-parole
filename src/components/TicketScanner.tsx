@@ -5,7 +5,9 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  ImagePlus,
   QrCode,
+  RefreshCw,
   Search,
   XCircle,
 } from 'lucide-react';
@@ -19,6 +21,11 @@ interface TicketScannerProps {
   headerMetric?: React.ReactNode;
 }
 
+interface CameraDevice {
+  id: string;
+  label: string;
+}
+
 export function TicketScanner({
   onValidateTicket,
   headerMetric,
@@ -26,6 +33,7 @@ export function TicketScanner({
   const reactId = useId();
   const readerElementId = `qr-reader-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const busyRef = useRef(false);
   const lastScannedRef = useRef<{ value: string; at: number }>({
     value: '',
@@ -33,6 +41,9 @@ export function TicketScanner({
   });
 
   const [isScanning, setIsScanning] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
+  const [cameras, setCameras] = useState<CameraDevice[]>([]);
+  const [activeCameraIndex, setActiveCameraIndex] = useState(0);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [manualId, setManualId] = useState('');
@@ -102,10 +113,24 @@ export function TicketScanner({
     [onValidateTicket]
   );
 
+  const ensureVideoAttributes = useCallback(() => {
+    const container = document.getElementById(readerElementId);
+    const video = container?.querySelector('video');
+    if (video) {
+      video.setAttribute('playsinline', 'true');
+      video.setAttribute('muted', 'true');
+      video.muted = true;
+      void video.play().catch(() => {
+        // Autoplay already handled by html5-qrcode in most browsers
+      });
+    }
+  }, [readerElementId]);
+
   const stopCamera = useCallback(async () => {
     const instance = scannerRef.current;
     scannerRef.current = null;
     setIsScanning(false);
+    setIsStarting(false);
     if (!instance) return;
     try {
       if (instance.isScanning) {
@@ -117,19 +142,21 @@ export function TicketScanner({
     }
   }, []);
 
-  const startCamera = useCallback(async () => {
-    setCameraError(null);
-    await stopCamera();
-
-    try {
-      const instance = new Html5Qrcode(readerElementId);
+  const startWithSource = useCallback(
+    async (
+      source: string | MediaTrackConstraints
+    ): Promise<boolean> => {
+      const instance = new Html5Qrcode(readerElementId, { verbose: false });
       scannerRef.current = instance;
       await instance.start(
-        { facingMode: 'environment' },
+        source,
         {
           fps: 10,
-          qrbox: { width: 230, height: 230 },
-          aspectRatio: 1,
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+            const size = Math.max(160, Math.min(240, Math.floor(minEdge * 0.72)));
+            return { width: size, height: size };
+          },
         },
         (decodedText) => {
           void handleDecodedValue(decodedText);
@@ -138,25 +165,123 @@ export function TicketScanner({
           // Ignore normal per-frame decode misses
         }
       );
-      setIsScanning(true);
-    } catch (error) {
-      scannerRef.current = null;
-      setIsScanning(false);
-      const msg = error instanceof Error ? error.message : String(error);
-      if (
-        msg.toLowerCase().includes('permission') ||
-        msg.toLowerCase().includes('notallowed')
-      ) {
-        setCameraError(
-          'Autorisez l’accès à la caméra dans votre navigateur pour scanner les QR codes.'
+      ensureVideoAttributes();
+      return true;
+    },
+    [ensureVideoAttributes, handleDecodedValue, readerElementId]
+  );
+
+  const startCamera = useCallback(
+    async (forcedCameraId?: string) => {
+      setCameraError(null);
+      await stopCamera();
+      setIsStarting(true);
+
+      // Give React one frame so the viewfinder container has non-zero dimensions
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
+      try {
+        if (forcedCameraId) {
+          await startWithSource(forcedCameraId);
+          setIsScanning(true);
+          setIsStarting(false);
+          return;
+        }
+
+        // First enumerate devices to pick back camera on mobile or default webcam on desktop
+        let available: CameraDevice[] = [];
+        try {
+          available = await Html5Qrcode.getCameras();
+          if (available.length > 0) {
+            setCameras(available);
+          }
+        } catch {
+          available = [];
+        }
+
+        const backIndex = available.findIndex((cam) =>
+          /back|rear|environment|arrière|arriere/i.test(cam.label)
         );
-      } else {
-        setCameraError(
-          'Caméra indisponible sur cet appareil. Utilisez la recherche manuelle ci-dessous.'
-        );
+        const preferredIndex = backIndex >= 0 ? backIndex : 0;
+
+        if (available.length > 0) {
+          setActiveCameraIndex(preferredIndex);
+          try {
+            await startWithSource(available[preferredIndex].id);
+            setIsScanning(true);
+            setIsStarting(false);
+            return;
+          } catch {
+            // Fall through to generic facingMode constraint
+          }
+        }
+
+        try {
+          await startWithSource({ facingMode: 'environment' });
+          setIsScanning(true);
+        } catch {
+          await stopCamera();
+          setIsStarting(true);
+          await startWithSource({ facingMode: 'user' });
+          setIsScanning(true);
+        }
+      } catch (error) {
+        await stopCamera();
+        const msg = error instanceof Error ? error.message : String(error);
+        if (
+          msg.toLowerCase().includes('permission') ||
+          msg.toLowerCase().includes('notallowed')
+        ) {
+          setCameraError(
+            'Accès caméra bloqué. Autorisez la caméra dans les paramètres du navigateur (icône cadenas dans la barre d’adresse) puis réessayez.'
+          );
+        } else if (
+          msg.toLowerCase().includes('notfound') ||
+          msg.toLowerCase().includes('device')
+        ) {
+          setCameraError(
+            'Aucune caméra détectée sur cet appareil. Utilisez « Photo QR » ou la saisie manuelle.'
+          );
+        } else {
+          setCameraError(
+            'Impossible d’afficher le flux caméra. Fermez les autres apps utilisant la caméra, ou utilisez « Photo QR » / la saisie manuelle.'
+          );
+        }
+      } finally {
+        setIsStarting(false);
       }
+    },
+    [startWithSource, stopCamera]
+  );
+
+  const handleSwitchCamera = async () => {
+    if (cameras.length < 2) return;
+    const nextIndex = (activeCameraIndex + 1) % cameras.length;
+    setActiveCameraIndex(nextIndex);
+    await startCamera(cameras[nextIndex].id);
+  };
+
+  const handleFileScan = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setCameraError(null);
+    setProcessing(true);
+    try {
+      await stopCamera();
+      const tempScanner = new Html5Qrcode(readerElementId, { verbose: false });
+      const decodedText = await tempScanner.scanFile(file, false);
+      tempScanner.clear();
+      await handleDecodedValue(decodedText);
+    } catch {
+      setCameraError(
+        'Aucun QR code lisible trouvé dans cette image. Essayez une photo plus nette ou plus proche.'
+      );
+    } finally {
+      setProcessing(false);
     }
-  }, [handleDecodedValue, readerElementId, stopCamera]);
+  };
 
   useEffect(() => {
     return () => {
@@ -186,41 +311,59 @@ export function TicketScanner({
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={isScanning ? () => void stopCamera() : () => void startCamera()}
-            className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
-              isScanning
-                ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                : 'bg-[#FFB800] hover:bg-[#FFD000] text-[#050842]'
-            }`}
-          >
-            {isScanning ? (
-              <>
-                <CameraOff className="w-3.5 h-3.5" />
-                <span>Arrêter</span>
-              </>
-            ) : (
-              <>
-                <Camera className="w-3.5 h-3.5" />
-                <span>Activer caméra</span>
-              </>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isScanning && cameras.length > 1 && (
+              <button
+                type="button"
+                onClick={() => void handleSwitchCamera()}
+                aria-label="Changer de caméra"
+                className="w-9 h-9 rounded-full border border-white/15 text-slate-200 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              disabled={isStarting}
+              onClick={
+                isScanning ? () => void stopCamera() : () => void startCamera()
+              }
+              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 ${
+                isScanning
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#FFB800] hover:bg-[#FFD000] text-[#050842]'
+              }`}
+            >
+              {isScanning ? (
+                <>
+                  <CameraOff className="w-3.5 h-3.5" />
+                  <span>Arrêter</span>
+                </>
+              ) : (
+                <>
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>{isStarting ? 'Ouverture...' : 'Activer caméra'}</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
-        <div className="relative rounded-2xl overflow-hidden bg-[#03052E] border border-white/10 min-h-[260px] flex items-center justify-center">
+        {/* Always mounted with real non-zero dimensions so html5-qrcode never renders a 0px video */}
+        <div className="relative rounded-2xl overflow-hidden bg-[#03052E] border border-white/10 min-h-[260px]">
           <div
             id={readerElementId}
-            className={`w-full ${isScanning ? 'block' : 'hidden'}`}
+            className="w-full min-h-[260px] [&_video]:w-full [&_video]:min-h-[260px] [&_video]:h-auto [&_video]:object-cover [&_video]:block"
           />
+
           {!isScanning && (
-            <div className="p-6 text-center space-y-2">
-              <QrCode className="w-12 h-12 text-[#FFB800]/70 mx-auto" />
+            <div className="absolute inset-0 bg-[#03052E] p-6 flex flex-col items-center justify-center text-center gap-2">
+              <QrCode className="w-12 h-12 text-[#FFB800]/70" />
               <p className="text-xs font-semibold text-white">
-                Caméra en veille
+                {isStarting ? 'Activation de la caméra...' : 'Caméra en veille'}
               </p>
-              <p className="text-[11px] text-slate-400 max-w-[240px] mx-auto">
+              <p className="text-[11px] text-slate-400 max-w-[240px]">
                 Appuyez sur « Activer caméra » puis visez le QR code du billet du
                 participant.
               </p>
@@ -237,11 +380,32 @@ export function TicketScanner({
         {cameraError && (
           <div
             role="alert"
-            className="rounded-xl bg-amber-950/70 border border-amber-400/40 p-3 text-xs text-amber-100"
+            className="rounded-xl bg-amber-950/70 border border-amber-400/40 p-3 text-xs text-amber-100 leading-relaxed"
           >
             {cameraError}
           </div>
         )}
+
+        {/* Photo / Gallery QR Scan Fallback */}
+        <div className="flex gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => void handleFileScan(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={processing}
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full min-h-[40px] px-4 rounded-xl border border-white/15 text-xs font-semibold text-slate-100 hover:bg-white/5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <ImagePlus className="w-4 h-4 text-[#FFB800]" />
+            <span>Scanner depuis une photo QR</span>
+          </button>
+        </div>
 
         {/* Manual Reference Fallback */}
         <form onSubmit={(e) => void handleManualSubmit(e)} className="flex gap-2">
