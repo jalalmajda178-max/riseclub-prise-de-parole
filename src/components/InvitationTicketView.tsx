@@ -34,6 +34,7 @@ export function InvitationTicketView({
   ticketId,
   onBackHome,
 }: InvitationTicketViewProps) {
+  const [bannerError, setBannerError] = useState(false);
   const [state, setState] = useState<
     | { kind: 'loading' }
     | { kind: 'not_found' }
@@ -223,18 +224,27 @@ export function InvitationTicketView({
         {state.kind === 'loaded' && state.ticket.status === 'accepted' && (
           <div className="space-y-5">
             <article className="rounded-3xl overflow-hidden bg-[#060609] shadow-2xl border border-white/10">
-              <div className="relative h-44">
-                <StageVisual variant="main" className="w-full h-full" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#060609] via-transparent to-black/20" />
+              <div className="relative w-full aspect-[816/500] bg-[#0033FF] flex items-center justify-center overflow-hidden">
+                {bannerError ? (
+                  <StageVisual variant="main" className="w-full h-full" />
+                ) : (
+                  <img
+                    src="/assets/aistudio/image_11c9e023.png"
+                    alt="Prise de Parole — 3ème Éditions"
+                    referrerPolicy="no-referrer"
+                    onError={() => setBannerError(true)}
+                    className="w-full h-full object-cover object-center"
+                  />
+                )}
                 <img
                   src="/rise-club-logo.png"
                   alt="Rise Club"
                   referrerPolicy="no-referrer"
-                  className="absolute top-3.5 right-3.5 h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+                  className="absolute top-3.5 left-3.5 h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
                 />
               </div>
 
-              <div className="px-6 pb-6 pt-2 space-y-5">
+              <div className="px-6 pb-6 pt-5 space-y-5">
                 <div className="text-center space-y-1.5">
                   <p className="text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
