@@ -67,42 +67,43 @@ export function EventOverview({
           type="button"
           onClick={onOpenProgramme}
           aria-label="Ouvrir le programme de Prise de Parole 3ème Édition"
-          className="w-full h-[310px] rounded-3xl overflow-hidden relative border border-white/15 shadow-2xl text-left group cursor-pointer block bg-[#050A72]"
+          className="w-full rounded-3xl overflow-hidden border border-white/15 shadow-2xl text-left group cursor-pointer block bg-[#060609]"
         >
-          {posterError ? (
-            <StageVisual variant="main" className="w-full h-full" />
-          ) : (
-            <img
-              src="/prise%20de%20parole.png"
-              alt="Prise de Parole en Public — 3ème Édition"
-              referrerPolicy="no-referrer"
-              onError={() => setPosterError(true)}
-              className="w-full h-full object-cover object-[center_35%]"
-            />
-          )}
+          {/* Centered Banner Image — zero overlay hiding the title */}
+          <div className="relative w-full aspect-[816/500] bg-[#0033FF] flex items-center justify-center overflow-hidden">
+            {posterError ? (
+              <StageVisual variant="main" className="w-full h-full" />
+            ) : (
+              <img
+                src="/assets/aistudio/image_11c9e023.png"
+                alt="Prise de Parole — 3ème Éditions"
+                referrerPolicy="no-referrer"
+                onError={() => setPosterError(true)}
+                className="w-full h-full object-cover object-center"
+              />
+            )}
 
-          {/* Full Rise Club logo inside poster without border/frame */}
-          <div className="absolute top-4 left-4 z-10">
-            <img
-              src="/rise-club-logo.png"
-              alt="Rise Club"
-              referrerPolicy="no-referrer"
-              className="h-10 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
-            />
+            {/* Full Rise Club logo inside top-left corner without border/frame */}
+            <div className="absolute top-3.5 left-3.5 z-10">
+              <img
+                src="/rise-club-logo.png"
+                alt="Rise Club"
+                referrerPolicy="no-referrer"
+                className="h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+              />
+            </div>
           </div>
 
-          {/* Bottom gradient scrim + bold white title & subtitle matching poster layout */}
-          <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/95 via-black/55 to-transparent" />
-
-          <div className="absolute bottom-0 left-0 right-0 p-5 z-10 flex items-end justify-between gap-3">
+          {/* Crisp event details strip below the banner */}
+          <div className="px-5 py-4 bg-[#060609] flex items-center justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#FFB800]">
                 Soft Skills · {EVENT_INFO.edition}
               </p>
-              <h2 className="text-xl font-bold text-white leading-tight">
+              <h2 className="text-lg font-bold text-white leading-tight">
                 {EVENT_INFO.title}
               </h2>
-              <p className="text-xs text-slate-200 font-medium">
+              <p className="text-xs text-slate-300 font-medium">
                 {EVENT_INFO.date} ·{' '}
                 <span className="font-mono-tabular">{EVENT_INFO.time}</span>
               </p>

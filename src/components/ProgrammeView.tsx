@@ -45,109 +45,129 @@ export function ProgrammeView({
         </button>
       </header>
 
-      {/* Event Date / Room / Time Strip matching official programme */}
-      <div className="bg-[#06070C] border border-[#FFB800]/30 rounded-2xl px-4 py-3 grid grid-cols-3 items-center gap-2 text-center">
-        <div className="min-w-0">
-          <p className="text-[10px] text-slate-400 uppercase tracking-wider">
-            Date
-          </p>
-          <p className="text-xs font-bold font-mono-tabular text-[#FFB800]">
-            31.12.2026
-          </p>
+      {/* Event Date / Room / Time Header — full text with zero truncation */}
+      <div className="bg-[#06070C] border border-[#FFB800]/30 rounded-2xl px-4 py-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold font-mono-tabular text-[#FFB800]">
+            {EVENT_INFO.date}
+          </span>
+          <span className="font-bold font-mono-tabular text-[#FFB800]">
+            {EVENT_INFO.time}
+          </span>
         </div>
-        <div className="min-w-0 border-x border-white/10 px-1">
-          <p className="text-[10px] text-slate-400 uppercase tracking-wider truncate">
-            {EVENT_INFO.room}
-          </p>
-          <p className="text-[11px] font-semibold text-white truncate">
-            {EVENT_INFO.venue}
-          </p>
-        </div>
-        <div className="min-w-0">
-          <p className="text-[10px] text-slate-400 uppercase tracking-wider">
-            Horaire
-          </p>
-          <p className="text-xs font-bold font-mono-tabular text-[#FFB800]">
-            8 h – 12 h
+        <div className="pt-2 border-t border-white/10 text-center">
+          <p className="text-xs font-semibold text-white">
+            {EVENT_INFO.room} · {EVENT_INFO.venue}, {EVENT_INFO.city}
           </p>
         </div>
       </div>
 
-      {/* Full Official Programme Table — All 14 sequences visible verbatim */}
+      {/* Vertical Event Schedule Timeline — All 14 sequences visible */}
       <section
         aria-label="Programme officiel — 14 séquences"
-        className="bg-black/35 border border-white/12 rounded-2xl overflow-hidden"
+        className="relative pt-1 pb-2"
       >
-        <div className="grid grid-cols-[2.25rem_1fr] bg-[#06070C] border-b border-[#FFB800]/40 px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-[#FFB800]">
-          <span>N°</span>
-          <span>Séquence &amp; Contenu</span>
-        </div>
+        {/* Vertical Timeline Spine */}
+        <div
+          aria-hidden="true"
+          className="absolute left-[20px] top-3 bottom-3 w-3.5 rounded-full bg-[#1C2C8C] border border-white/15 shadow-inner"
+        />
 
-        <div className="divide-y divide-white/12">
-          {PROGRAMME_STEPS.map((step) => (
-            <div
-              key={step.number}
-              className="grid grid-cols-[2.25rem_1fr] gap-x-2 px-3.5 py-3 items-start"
-            >
-              <span className="font-mono-tabular text-xs font-bold text-[#FFB800] pt-0.5">
-                {Number(step.number)}
-              </span>
+        <div className="space-y-5">
+          {PROGRAMME_STEPS.map((step) => {
+            const badgeMeta =
+              step.category === 'competition'
+                ? { label: 'Compétition', cls: 'bg-[#FF9E2C] text-[#050842]' }
+                : step.category === 'scene'
+                ? { label: 'Scène', cls: 'bg-[#38BDF8] text-[#050842]' }
+                : step.category === 'cloture'
+                ? { label: 'Clôture', cls: 'bg-emerald-400 text-[#050842]' }
+                : { label: 'Ouverture', cls: 'bg-[#FFB800] text-[#050842]' };
 
-              <div className="min-w-0 space-y-1.5">
-                <h2 className="text-sm font-bold text-white leading-snug">
-                  {step.title}
-                </h2>
+            return (
+              <div
+                key={step.number}
+                className="relative flex items-start gap-4"
+              >
+                {/* Left Marker Pill overlapping the vertical spine */}
+                <div className="relative z-10 w-[54px] shrink-0 mt-3.5">
+                  <span className="inline-flex w-full items-center justify-center rounded-full bg-[#FFB800] text-[#050842] font-mono-tabular text-xs font-extrabold h-8 shadow-lg shadow-black/35">
+                    {step.number}
+                  </span>
+                </div>
 
-                {step.summary && (
-                  <p className="text-xs text-slate-200 leading-relaxed">
-                    {step.summary}
-                  </p>
-                )}
+                {/* Elevated Speech-Bubble Card */}
+                <article className="relative flex-1 min-w-0 bg-[#0B1466] border border-white/15 rounded-2xl px-4 pt-5 pb-4 shadow-xl shadow-black/30">
+                  {/* Left Pointer Caret connecting card to spine pill */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[7px] top-[22px] w-3.5 h-3.5 bg-[#0B1466] border-l border-b border-white/15 rotate-45"
+                  />
 
-                {step.bullets && (
-                  <ul className="space-y-1 list-disc pl-4 text-xs text-slate-200 leading-relaxed">
-                    {step.bullets.map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                )}
+                  {/* Top-Right Overlapping Category Tag */}
+                  <span
+                    className={`absolute -top-2.5 right-3.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider shadow-md ${badgeMeta.cls}`}
+                  >
+                    {badgeMeta.label}
+                  </span>
 
-                {step.themeTriptych && (
-                  <div className="bg-[#06070C] border border-[#FFB800]/25 rounded-lg p-3 space-y-1 text-center">
-                    <p className="text-xs font-semibold text-[#FFB800]">
-                      {step.themeTriptych.french}
-                    </p>
-                    <p
-                      className="text-sm font-bold text-[#FFD000]"
-                      dir="rtl"
-                    >
-                      {step.themeTriptych.arabic}
-                    </p>
-                    <p className="text-xs font-semibold text-[#FFB800]">
-                      {step.themeTriptych.english}
-                    </p>
-                  </div>
-                )}
+                  <div className="space-y-1.5">
+                    <h2 className="text-[15px] font-bold text-white leading-snug">
+                      {step.title}
+                    </h2>
 
-                {step.sketchDetails && (
-                  <div className="text-xs text-slate-200 leading-relaxed space-y-1">
-                    <p>
-                      <span className="font-semibold text-white">
-                        {step.sketchDetails.title}
-                      </span>{' '}
-                      Thème : {step.sketchDetails.theme}
-                    </p>
-                    {step.sketchDetails.synopsis && (
-                      <p>{step.sketchDetails.synopsis}</p>
+                    {step.summary && (
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        {step.summary}
+                      </p>
                     )}
-                    <p className="text-white font-medium">
-                      {step.sketchDetails.message}
-                    </p>
+
+                    {step.bullets && (
+                      <ul className="space-y-1 list-disc pl-4 text-xs text-slate-200 leading-relaxed">
+                        {step.bullets.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {step.themeTriptych && (
+                      <div className="bg-[#06070C]/80 border border-[#FFB800]/30 rounded-xl p-3 space-y-1 text-center mt-1">
+                        <p className="text-xs font-semibold text-[#FFB800]">
+                          {step.themeTriptych.french}
+                        </p>
+                        <p
+                          className="text-sm font-bold text-[#FFD000]"
+                          dir="rtl"
+                        >
+                          {step.themeTriptych.arabic}
+                        </p>
+                        <p className="text-xs font-semibold text-[#FFB800]">
+                          {step.themeTriptych.english}
+                        </p>
+                      </div>
+                    )}
+
+                    {step.sketchDetails && (
+                      <div className="text-xs text-slate-200 leading-relaxed space-y-1">
+                        <p>
+                          <span className="font-semibold text-white">
+                            {step.sketchDetails.title}
+                          </span>{' '}
+                          Thème : {step.sketchDetails.theme}
+                        </p>
+                        {step.sketchDetails.synopsis && (
+                          <p>{step.sketchDetails.synopsis}</p>
+                        )}
+                        <p className="text-white font-medium">
+                          {step.sketchDetails.message}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
+                </article>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
