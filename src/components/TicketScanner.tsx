@@ -302,11 +302,11 @@ export function TicketScanner({
       {headerMetric}
 
       {/* Camera Viewfinder Card */}
-      <div className="bg-[#06070C] border border-white/12 rounded-3xl p-4 space-y-3.5">
+      <div className="bg-white rounded-3xl p-4 space-y-3.5 shadow-[0_10px_28px_rgba(26,29,61,0.08)]">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <QrCode className="w-4 h-4 text-[#FFB800] shrink-0" />
-            <h2 className="text-sm font-bold text-white truncate">
+            <QrCode className="w-4 h-4 text-[#F25C69] shrink-0" />
+            <h2 className="text-sm font-bold text-[#1A1D3D] truncate">
               Scanner une invitation
             </h2>
           </div>
@@ -317,7 +317,7 @@ export function TicketScanner({
                 type="button"
                 onClick={() => void handleSwitchCamera()}
                 aria-label="Changer de caméra"
-                className="w-9 h-9 rounded-full border border-white/15 text-slate-200 hover:text-white flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] text-[#1A1D3D] hover:bg-slate-100 flex items-center justify-center cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -329,10 +329,10 @@ export function TicketScanner({
               onClick={
                 isScanning ? () => void stopCamera() : () => void startCamera()
               }
-              className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 ${
+              className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60 ${
                 isScanning
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                  : 'bg-[#FFB800] hover:bg-[#FFD000] text-[#050842]'
+                  ? 'bg-[#1A1D3D] hover:bg-[#2A2F5E] text-white'
+                  : 'bg-[#F25C69] hover:bg-[#E34B59] text-white shadow-[0_6px_14px_rgba(242,92,105,0.28)]'
               }`}
             >
               {isScanning ? (
@@ -351,19 +351,19 @@ export function TicketScanner({
         </div>
 
         {/* Always mounted with real non-zero dimensions so html5-qrcode never renders a 0px video */}
-        <div className="relative rounded-2xl overflow-hidden bg-[#03052E] border border-white/10 min-h-[260px]">
+        <div className="relative rounded-2xl overflow-hidden bg-[#1A1D3D] min-h-[260px]">
           <div
             id={readerElementId}
             className="w-full min-h-[260px] [&_video]:w-full [&_video]:min-h-[260px] [&_video]:h-auto [&_video]:object-cover [&_video]:block"
           />
 
           {!isScanning && (
-            <div className="absolute inset-0 bg-[#03052E] p-6 flex flex-col items-center justify-center text-center gap-2">
-              <QrCode className="w-12 h-12 text-[#FFB800]/70" />
-              <p className="text-xs font-semibold text-white">
+            <div className="absolute inset-0 bg-[#1A1D3D] p-6 flex flex-col items-center justify-center text-center gap-2">
+              <QrCode className="w-12 h-12 text-[#F25C69]" />
+              <p className="text-xs font-bold text-white">
                 {isStarting ? 'Activation de la caméra...' : 'Caméra en veille'}
               </p>
-              <p className="text-[11px] text-slate-400 max-w-[240px]">
+              <p className="text-[11px] text-slate-300 max-w-[240px]">
                 Appuyez sur « Activer caméra » puis visez le QR code du billet du
                 participant.
               </p>
@@ -371,7 +371,7 @@ export function TicketScanner({
           )}
 
           {processing && (
-            <div className="absolute inset-0 bg-black/65 backdrop-blur-[2px] flex items-center justify-center text-xs font-bold text-[#FFB800]">
+            <div className="absolute inset-0 bg-[#1A1D3D]/75 backdrop-blur-[2px] flex items-center justify-center text-xs font-bold text-white">
               Vérification du billet...
             </div>
           )}
@@ -380,7 +380,7 @@ export function TicketScanner({
         {cameraError && (
           <div
             role="alert"
-            className="rounded-xl bg-amber-950/70 border border-amber-400/40 p-3 text-xs text-amber-100 leading-relaxed"
+            className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 leading-relaxed"
           >
             {cameraError}
           </div>
@@ -400,9 +400,9 @@ export function TicketScanner({
             type="button"
             disabled={processing}
             onClick={() => fileInputRef.current?.click()}
-            className="w-full min-h-[40px] px-4 rounded-xl border border-white/15 text-xs font-semibold text-slate-100 hover:bg-white/5 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[42px] px-4 rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] text-xs font-semibold text-[#1A1D3D] hover:bg-slate-100 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
           >
-            <ImagePlus className="w-4 h-4 text-[#FFB800]" />
+            <ImagePlus className="w-4 h-4 text-[#F25C69]" />
             <span>Scanner depuis une photo QR</span>
           </button>
         </div>
@@ -410,19 +410,19 @@ export function TicketScanner({
         {/* Manual Reference Fallback */}
         <form onSubmit={(e) => void handleManualSubmit(e)} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#6B728E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={manualId}
               onChange={(e) => setManualId(e.target.value)}
               placeholder="Référence billet (ex. res_...)"
-              className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+              className="w-full min-h-[42px] pl-9 pr-3 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-xs text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69] focus:bg-white"
             />
           </div>
           <button
             type="submit"
             disabled={processing || !manualId.trim()}
-            className="min-h-[42px] px-4 rounded-xl bg-white text-[#050842] text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
+            className="min-h-[42px] px-4 rounded-xl bg-[#1A1D3D] text-white text-xs font-bold disabled:opacity-50 cursor-pointer shrink-0"
           >
             Vérifier
           </button>
@@ -435,23 +435,23 @@ export function TicketScanner({
           role="status"
           className={`rounded-2xl p-4 border space-y-1.5 ${
             lastOutcome.kind === 'valid'
-              ? 'bg-emerald-950/85 border-emerald-400/60 text-emerald-50'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : lastOutcome.kind === 'already_checked_in'
-              ? 'bg-amber-950/85 border-amber-400/60 text-amber-50'
-              : 'bg-rose-950/85 border-rose-400/60 text-rose-50'
+              ? 'bg-amber-50 border-amber-200 text-amber-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
           }`}
         >
           <div className="flex items-start gap-2.5">
             {lastOutcome.kind === 'valid' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             ) : lastOutcome.kind === 'already_checked_in' ? (
-              <AlertTriangle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             ) : (
-              <XCircle className="w-5 h-5 text-rose-300 shrink-0 mt-0.5" />
+              <XCircle className="w-5 h-5 text-[#F25C69] shrink-0 mt-0.5" />
             )}
 
             <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-sm font-bold leading-snug">
+              <p className="text-sm font-extrabold leading-snug">
                 {lastOutcome.kind === 'valid'
                   ? 'ENTRÉE VALIDÉE'
                   : lastOutcome.kind === 'already_checked_in'
@@ -464,10 +464,10 @@ export function TicketScanner({
               </p>
 
               {lastOutcome.fullName && (
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-bold text-[#1A1D3D]">
                   {lastOutcome.fullName}
                   {lastOutcome.affiliation ? (
-                    <span className="text-xs font-normal text-white/80">
+                    <span className="text-xs font-medium text-[#6B728E]">
                       {' '}
                       · {lastOutcome.affiliation}
                     </span>
@@ -483,21 +483,21 @@ export function TicketScanner({
 
       {/* Recent Scans Feed */}
       {history.length > 0 && (
-        <div className="bg-black/30 border border-white/10 rounded-2xl p-3.5 space-y-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="bg-white rounded-2xl p-4 space-y-2 shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B728E]">
             Scans récents ({history.length})
           </p>
-          <ul className="divide-y divide-white/10 max-h-56 overflow-y-auto">
+          <ul className="divide-y divide-[#E7EAF3] max-h-56 overflow-y-auto">
             {history.map((entry, idx) => (
               <li
                 key={`${entry.ticketId}-${entry.scannedAtLabel}-${idx}`}
-                className="py-2 flex items-center justify-between gap-2 text-xs"
+                className="py-2.5 flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0">
-                  <p className="font-semibold text-white truncate">
+                  <p className="font-bold text-[#1A1D3D] truncate">
                     {entry.fullName || entry.ticketId}
                   </p>
-                  <p className="text-[11px] text-slate-400 truncate">
+                  <p className="text-[11px] text-[#6B728E] truncate">
                     {entry.kind === 'valid'
                       ? `Validé${entry.affiliation ? ` · ${entry.affiliation}` : ''}`
                       : entry.kind === 'already_checked_in'
@@ -510,10 +510,10 @@ export function TicketScanner({
                 <span
                   className={`font-mono-tabular text-[11px] font-bold shrink-0 ${
                     entry.kind === 'valid'
-                      ? 'text-emerald-300'
+                      ? 'text-emerald-600'
                       : entry.kind === 'already_checked_in'
-                      ? 'text-amber-300'
-                      : 'text-rose-300'
+                      ? 'text-amber-600'
+                      : 'text-[#F25C69]'
                   }`}
                 >
                   {entry.scannedAtLabel}

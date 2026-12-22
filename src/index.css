@@ -9,8 +9,8 @@
 
   html {
     font-family: var(--font-sans);
-    background-color: #040736;
-    color: #ffffff;
+    background-color: #E1E5F2;
+    color: #1A1D3D;
     -webkit-tap-highlight-color: transparent;
     scrollbar-width: none;
     -ms-overflow-style: none;
@@ -19,9 +19,9 @@
   body {
     margin: 0;
     min-height: 100dvh;
-    background: linear-gradient(160deg, #081078 0%, #050954 48%, #03052e 100%);
+    background: linear-gradient(150deg, #E8EBF6 0%, #DCE1F0 55%, #D6DCEB 100%);
     background-attachment: fixed;
-    color: #ffffff;
+    color: #1A1D3D;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
@@ -50,7 +50,7 @@
 }
 
 .pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-bottom: calc(0.875rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Hide scrollbars cleanly for horizontal featured card strip */

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { LayoutGrid, ShieldCheck, Ticket } from 'lucide-react';
+import { CalendarDays, LayoutGrid, ShieldCheck, Ticket } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EventOverview } from './components/EventOverview';
 import { InvitationTicketView } from './components/InvitationTicketView';
@@ -101,19 +101,28 @@ function AppContent() {
     id: AppTab;
     label: string;
     icon: typeof LayoutGrid;
+    tileBg: string;
   }[] = [
-    { id: 'event', label: 'Accueil', icon: LayoutGrid },
-    { id: 'reserve', label: 'Billet', icon: Ticket },
+    { id: 'event', label: 'Accueil', icon: LayoutGrid, tileBg: 'bg-[#F25C69]' },
+    { id: 'programme', label: 'Programme', icon: CalendarDays, tileBg: 'bg-[#3B9EFF]' },
+    { id: 'reserve', label: 'Billet', icon: Ticket, tileBg: 'bg-[#FFB020]' },
     ...(isSignedInAdmin
-      ? [{ id: 'organizer' as AppTab, label: 'Admin', icon: ShieldCheck }]
+      ? [
+          {
+            id: 'organizer' as AppTab,
+            label: 'Admin',
+            icon: ShieldCheck,
+            tileBg: 'bg-[#7C5CFA]',
+          },
+        ]
       : []),
   ];
 
   return (
-    <div className="min-h-dvh bg-[#03052E] flex justify-center">
+    <div className="min-h-dvh bg-[#E1E5F2] flex justify-center sm:py-4">
       {/* Native Mobile-App Frame */}
-      <div className="w-full max-w-[460px] min-h-dvh bg-gradient-to-b from-[#070B59] via-[#06094A] to-[#040633] text-white flex flex-col relative shadow-2xl border-x border-white/10">
-        <main className="flex-1 pb-24">
+      <div className="w-full max-w-[460px] min-h-dvh sm:min-h-[calc(100dvh-2rem)] sm:rounded-[34px] sm:overflow-hidden bg-[#F5F7FC] text-[#1A1D3D] flex flex-col relative shadow-[0_24px_64px_rgba(26,29,61,0.16)]">
+        <main className="flex-1 flex flex-col pb-32">
           {activeTab === 'event' && (
             <EventOverview
               onOpenProgramme={() => navigateTo('programme')}
@@ -154,35 +163,60 @@ function AppContent() {
           )}
         </main>
 
-        {/* Pure Black Rounded Bottom Dock (Admin stays hidden from regular visitors) */}
+        {/* Curved Midnight Bottom Dock with Colorful Rounded-Square Icon Tiles */}
         <nav
           aria-label="Navigation principale"
-          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-40 bg-[#060609] border-t border-white/10 rounded-t-3xl pb-safe"
+          className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-40 pointer-events-none"
         >
-          <div
-            className={`grid items-center h-16 px-2 ${
-              navItems.length === 3 ? 'grid-cols-3' : 'grid-cols-2'
-            }`}
+          {/* Smooth S-curve top edge transitioning #F5F7FC -> #1A1D3D */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 460 28"
+            preserveAspectRatio="none"
+            className="block w-full h-7 pointer-events-none -mb-px"
           >
-            {navItems.map((item) => {
-              const active = activeTab === item.id;
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => navigateTo(item.id)}
-                  className={`min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                    active ? 'text-[#FFB800]' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                  <span className="text-[10px] font-semibold leading-none">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
+            <path
+              d="M0 28 L0 16 Q16 0 44 0 L416 0 Q444 0 460 16 L460 28 Z"
+              fill="#1A1D3D"
+            />
+          </svg>
+
+          <div className="bg-[#1A1D3D] px-6 pt-1 pb-safe pointer-events-auto">
+            <div className="flex items-center justify-around gap-3">
+              {navItems.map((item) => {
+                const active = activeTab === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateTo(item.id)}
+                    aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className="flex flex-col items-center justify-center gap-1.5 min-w-[60px] py-1 cursor-pointer group focus-visible:outline-none"
+                  >
+                    <span
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center text-white transition-all duration-150 ${
+                        item.tileBg
+                      } ${
+                        active
+                          ? 'ring-2 ring-white/90 shadow-lg shadow-black/35'
+                          : 'opacity-80 group-hover:opacity-100'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <span
+                      className={`text-[11px] font-semibold leading-tight transition-colors ${
+                        active ? 'text-white' : 'text-slate-400'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </nav>
       </div>

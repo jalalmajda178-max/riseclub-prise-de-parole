@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, MapPin, Ticket } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { EVENT_INFO } from '../data/eventData';
 import { PartnersSection } from './PartnersSection';
 import { StageVisual } from './StageVisual';
@@ -35,42 +35,41 @@ export function EventOverview({
   };
 
   return (
-    <div className="px-5 pt-6 pb-4 space-y-5">
-      {/* Top Header: Title + Location + Circular Rise Club Logo */}
-      <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h1
-            onClick={handleTitleTap}
-            className="font-display text-[30px] font-bold text-white leading-none tracking-tight select-none"
-          >
-            {EVENT_INFO.clubName}
-          </h1>
-          <div className="flex items-center gap-1.5 text-xs text-slate-300">
-            <MapPin className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
-            <span className="truncate">
-              {EVENT_INFO.room} · {EVENT_INFO.venue}, {EVENT_INFO.city}
-            </span>
+    <div className="bg-[#F5F7FC]">
+      {/* Top White Section (inspired by Welcome screen in reference design) */}
+      <div className="bg-white rounded-b-[40px] px-5 pt-6 pb-8 shadow-[0_10px_28px_rgba(26,29,61,0.05)] relative z-10 space-y-5">
+        <header className="flex items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <h1
+              onClick={handleTitleTap}
+              className="text-[22px] font-extrabold text-[#1A1D3D] leading-none tracking-tight select-none"
+            >
+              {EVENT_INFO.clubName}
+            </h1>
+            <div className="flex items-center gap-1 text-[11px] text-[#6B728E]">
+              <MapPin className="w-3 h-3 text-[#F25C69] shrink-0" />
+              <span className="truncate">
+                {EVENT_INFO.room} · {EVENT_INFO.venue}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <img
-          src="/rise-club-logo.png"
-          alt="Rise Club"
-          referrerPolicy="no-referrer"
-          className="h-11 w-auto object-contain shrink-0"
-        />
-      </header>
+          <img
+            src="/rise-club-logo-dark.png"
+            alt="Rise Club"
+            referrerPolicy="no-referrer"
+            className="h-10 w-auto object-contain shrink-0"
+          />
+        </header>
 
-      {/* Large Single Event Competition Poster Card */}
-      <section className="space-y-3.5">
+        {/* Centered Unobstructed Event Banner */}
         <button
           type="button"
           onClick={onOpenProgramme}
           aria-label="Ouvrir le programme de Prise de Parole 3ème Édition"
-          className="w-full rounded-3xl overflow-hidden border border-white/15 shadow-2xl text-left group cursor-pointer block bg-[#060609]"
+          className="w-full rounded-3xl overflow-hidden shadow-[0_14px_34px_rgba(26,29,61,0.14)] cursor-pointer block group bg-[#0033FF] transition-transform active:scale-[0.985]"
         >
-          {/* Centered Banner Image — zero overlay hiding the title */}
-          <div className="relative w-full aspect-[816/500] bg-[#0033FF] flex items-center justify-center overflow-hidden">
+          <div className="relative w-full aspect-[816/500] flex items-center justify-center overflow-hidden">
             {posterError ? (
               <StageVisual variant="main" className="w-full h-full" />
             ) : (
@@ -79,55 +78,59 @@ export function EventOverview({
                 alt="Prise de Parole — 3ème Éditions"
                 referrerPolicy="no-referrer"
                 onError={() => setPosterError(true)}
-                className="w-full h-full object-cover object-center"
+                className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
               />
             )}
-
-            {/* Full Rise Club logo inside top-left corner without border/frame */}
-            <div className="absolute top-3.5 left-3.5 z-10">
-              <img
-                src="/rise-club-logo.png"
-                alt="Rise Club"
-                referrerPolicy="no-referrer"
-                className="h-9 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
-              />
-            </div>
-          </div>
-
-          {/* Crisp event details strip below the banner */}
-          <div className="px-5 py-4 bg-[#060609] flex items-center justify-between gap-3">
-            <div className="space-y-1 min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.14em] uppercase text-[#FFB800]">
-                Soft Skills · {EVENT_INFO.edition}
-              </p>
-              <h2 className="text-lg font-bold text-white leading-tight">
-                {EVENT_INFO.title}
-              </h2>
-              <p className="text-xs text-slate-300 font-medium">
-                {EVENT_INFO.date} ·{' '}
-                <span className="font-mono-tabular">{EVENT_INFO.time}</span>
-              </p>
-            </div>
-
-            <span className="w-10 h-10 rounded-full bg-white text-[#050842] flex items-center justify-center shrink-0 group-hover:bg-[#FFB800] transition-colors">
-              <ArrowRight className="w-5 h-5" />
-            </span>
+            <img
+              src="/rise-club-logo.png"
+              alt="Rise Club"
+              referrerPolicy="no-referrer"
+              className="absolute top-3.5 left-3.5 h-8 w-auto object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+            />
           </div>
         </button>
+      </div>
 
-        {/* Primary Reservation Button */}
-        <button
-          type="button"
-          onClick={onNavigateReserve}
-          className="w-full min-h-[50px] px-6 py-3 rounded-full bg-[#FFB800] hover:bg-[#FFD000] active:scale-[0.98] transition-all text-[#050842] font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-black/25 cursor-pointer"
-        >
-          <Ticket className="w-4 h-4 shrink-0" />
-          <span>Réserver ma place</span>
-        </button>
-      </section>
+      {/* Sweeping Midnight Action Panel (matching Phone #1 bottom card) */}
+      <div className="bg-[#1A1D3D] -mt-10 pt-16 pb-8 px-6 rounded-b-[38px] text-center space-y-4 shadow-[0_16px_38px_rgba(26,29,61,0.16)]">
+        <div className="space-y-2">
+          <p className="text-[11px] font-bold tracking-[0.16em] uppercase text-[#F25C69]">
+            Soft Skills · {EVENT_INFO.edition}
+          </p>
+          <h2 className="text-2xl font-extrabold text-white leading-tight text-balance">
+            {EVENT_INFO.title}
+          </h2>
+          <p className="text-xs text-slate-300 leading-relaxed max-w-[300px] mx-auto">
+            {EVENT_INFO.date} ·{' '}
+            <span className="font-mono-tabular">{EVENT_INFO.time}</span> ·{' '}
+            {EVENT_INFO.city}
+          </p>
+        </div>
 
-      {/* Partners Showcase */}
-      <PartnersSection />
+        <div className="flex flex-col items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={onNavigateReserve}
+            className="w-full max-w-[260px] min-h-[50px] px-7 py-3 rounded-2xl bg-[#F25C69] hover:bg-[#E34B59] active:scale-[0.98] transition-all text-white font-bold text-sm flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(242,92,105,0.35)] cursor-pointer"
+          >
+            <span>Réserver ma place</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenProgramme}
+            className="text-xs font-semibold text-slate-300 hover:text-white underline underline-offset-4 cursor-pointer"
+          >
+            Découvrir le programme (14 séquences)
+          </button>
+        </div>
+      </div>
+
+      {/* Partners Showcase on Soft Cloud Background */}
+      <div className="px-5 pt-7 pb-6">
+        <PartnersSection />
+      </div>
     </div>
   );
 }

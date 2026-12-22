@@ -56,6 +56,7 @@ import {
   processTicketScanAsAdmin,
 } from '../services/scannerService';
 import { Reservation, ReservationStatus } from '../types';
+import { CurvedHeader } from './CurvedHeader';
 import { ScannerShareManager } from './ScannerShareManager';
 import { TicketScanner } from './TicketScanner';
 
@@ -590,196 +591,38 @@ export function OrganizerDashboard({
   };
 
   return (
-    <div className="px-5 pt-4 pb-6 space-y-5">
-      <header className="relative flex items-center justify-center min-h-[44px]">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Retour"
-          className="absolute left-0 w-10 h-10 flex items-center justify-center text-white hover:text-[#FFB800] cursor-pointer"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-        <h1 className="text-sm font-bold text-white">Espace Organisateur</h1>
-      </header>
-
-      {!authReady ? (
-        <div className="bg-black/30 border border-white/12 rounded-2xl p-6 text-center text-xs text-slate-300">
-          Vérification de la session...
-        </div>
-      ) : !user ? (
-        <div className="bg-[#06070C] border border-white/12 rounded-3xl p-6 space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-[#FFB800]">
-              Rise Club · Admin
-            </p>
-            <h2 className="font-display text-2xl font-bold text-white">
-              Connexion organisateur
-            </h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Connectez-vous pour gérer les réservations et envoyer les
-              confirmations aux participants acceptés.
-            </p>
-          </div>
-
-          {authError && (
-            <div
-              role="alert"
-              className="rounded-xl bg-red-950/80 border border-red-400/50 p-3 text-xs text-red-100"
-            >
-              {authError}
-            </div>
-          )}
-
-          <form onSubmit={handleEmailPasswordLogin} className="space-y-3.5" noValidate>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="adminEmail"
-                className="block text-xs font-semibold text-slate-200"
-              >
-                Compte (email administrateur)
-              </label>
-              <input
-                id="adminEmail"
-                type="email"
-                autoComplete="email"
-                required
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                placeholder={ORGANIZER_EMAIL}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="adminPassword"
-                className="block text-xs font-semibold text-slate-200"
-              >
-                Mot de passe
-              </label>
-              <div className="relative">
-                <input
-                  id="adminPassword"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={loginPassword}
-                  onChange={(e) => setLoginPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full min-h-[44px] pl-3.5 pr-11 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={
-                    showPassword
-                      ? 'Masquer le mot de passe'
-                      : 'Afficher le mot de passe'
-                  }
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full min-h-[48px] px-6 py-3 rounded-full bg-[#FFB800] hover:bg-[#FFD000] active:scale-[0.98] transition-all text-[#050842] font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <Lock className="w-4 h-4 shrink-0" />
-              <span>{isLoggingIn ? 'Connexion...' : 'Se connecter'}</span>
-            </button>
-          </form>
-        </div>
-      ) : !isOrganizer ? (
-        <div className="bg-[#06070C] border border-white/12 rounded-3xl p-6 space-y-4">
-          <div className="flex items-start gap-3 text-[#FFB800]">
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-white">
-                Accès organisateur refusé
-              </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Le compte <strong>{user.email}</strong> n’est pas autorisé à
-                consulter les réservations.
-              </p>
-            </div>
-          </div>
-
+    <div className="bg-[#F5F7FC] min-h-full">
+      <CurvedHeader
+        title="Espace Organisateur"
+        subtitle="Rise Club · Admin"
+        leftAction={
           <button
             type="button"
-            onClick={handleLogout}
-            className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            onClick={onBack}
+            aria-label="Retour"
+            className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
-            <span>Déconnexion</span>
+            <ArrowLeft className="w-5 h-5" />
           </button>
-        </div>
-      ) : !isVerifiedOrganizer ? (
-        <div className="bg-[#06070C] border border-white/12 rounded-3xl p-6 space-y-4">
-          <div className="flex items-start gap-3 text-[#FFB800]">
-            <Mail className="w-5 h-5 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <h2 className="text-base font-bold text-white">
-                Vérification de l’email requise
-              </h2>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Pour protéger les données des participants, confirmez l’adresse{' '}
-                <strong>{user.email}</strong> avant d’accéder aux réservations.
-              </p>
-            </div>
-          </div>
-
-          {verificationNotice && (
-            <div className="rounded-xl bg-[#0A0E3F]/80 border border-white/15 p-3 text-xs text-slate-200">
-              {verificationNotice}
-            </div>
-          )}
-
-          <div className="space-y-2.5">
-            <button
-              type="button"
-              disabled={isCheckingVerification}
-              onClick={handleSendVerification}
-              className="w-full min-h-[44px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>Envoyer l’email de vérification</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={isCheckingVerification}
-              onClick={handleRefreshVerification}
-              className="w-full min-h-[44px] px-4 py-2 rounded-full border border-white/20 text-white text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>J’ai vérifié mon email</span>
-            </button>
-
+        }
+        rightAction={
+          isVerifiedOrganizer ? (
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full min-h-[40px] px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Déconnexion"
+              className="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
             >
-              Déconnexion
+              <LogOut className="w-4 h-4" />
             </button>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {/* Admin Mode Switcher: Reservations / QR Scanner / Share Links */}
+          ) : undefined
+        }
+      >
+        {isVerifiedOrganizer && (
           <div
             role="tablist"
             aria-label="Sections organisateur"
-            className="grid grid-cols-3 gap-1 p-1 bg-black/40 border border-white/10 rounded-2xl"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#252952] rounded-2xl"
           >
             {(
               [
@@ -797,359 +640,525 @@ export function OrganizerDashboard({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setAdminSection(tab.id)}
-                  className={`min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[40px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     active
-                      ? 'bg-[#FFB800] text-[#050842]'
+                      ? 'bg-[#12152E] text-white shadow-sm'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-[#F25C69]' : ''}`} />
                   <span>{tab.label}</span>
                 </button>
               );
             })}
           </div>
+        )}
+      </CurvedHeader>
 
-          {adminSection === 'scanner' ? (
-            <TicketScanner
-              headerMetric={
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-black/30 border border-white/10 rounded-xl p-3 text-center">
-                    <p className="text-xl font-bold font-mono-tabular text-emerald-300">
-                      {stats.checkedIn}
-                    </p>
-                    <span className="text-[11px] text-slate-300">Entrés</span>
-                  </div>
-                  <div className="bg-black/30 border border-white/10 rounded-xl p-3 text-center">
-                    <p className="text-xl font-bold font-mono-tabular text-[#FFB800]">
-                      {stats.accepted}
-                    </p>
-                    <span className="text-[11px] text-slate-300">Acceptés</span>
-                  </div>
+      <div className="px-5 pb-6 space-y-4">
+        {!authReady ? (
+          <div className="bg-white rounded-2xl p-6 text-center text-xs text-[#6B728E] shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+            Vérification de la session...
+          </div>
+        ) : !user ? (
+          <div className="bg-white rounded-3xl p-6 space-y-5 shadow-[0_12px_32px_rgba(26,29,61,0.08)]">
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold text-[#F25C69]">
+                Rise Club · Admin
+              </p>
+              <h2 className="text-2xl font-extrabold text-[#1A1D3D]">
+                Connexion organisateur
+              </h2>
+              <p className="text-xs text-[#6B728E] leading-relaxed">
+                Connectez-vous pour gérer les réservations et envoyer les
+                confirmations aux participants acceptés.
+              </p>
+            </div>
+
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800"
+              >
+                {authError}
+              </div>
+            )}
+
+            <form onSubmit={handleEmailPasswordLogin} className="space-y-3.5" noValidate>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="adminEmail"
+                  className="block text-xs font-bold text-[#1A1D3D]"
+                >
+                  Compte (email administrateur)
+                </label>
+                <input
+                  id="adminEmail"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder={ORGANIZER_EMAIL}
+                  className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-sm text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69] focus:bg-white"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="adminPassword"
+                  className="block text-xs font-bold text-[#1A1D3D]"
+                >
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <input
+                    id="adminPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full min-h-[44px] pl-3.5 pr-11 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-sm text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69] focus:bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={
+                      showPassword
+                        ? 'Masquer le mot de passe'
+                        : 'Afficher le mot de passe'
+                    }
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center text-[#6B728E] hover:text-[#1A1D3D] cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
-              }
-              onValidateTicket={(ticketId) =>
-                processTicketScanAsAdmin(ticketId, user.email || ORGANIZER_EMAIL)
-              }
-            />
-          ) : adminSection === 'share' ? (
-            <ScannerShareManager
-              adminEmail={user.email || ORGANIZER_EMAIL}
-              accessToken={accessToken}
-              reservations={mergedReservations}
-            />
-          ) : (
-            <>
-              {/* Action Toolbar */}
-              <div className="bg-[#06070C] border border-white/12 rounded-2xl p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-slate-300 truncate">
-                    {user.email}
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full min-h-[48px] px-6 py-3 rounded-2xl bg-[#F25C69] hover:bg-[#E34B59] active:scale-[0.98] transition-all text-white font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shadow-[0_10px_22px_rgba(242,92,105,0.3)]"
+              >
+                <Lock className="w-4 h-4 shrink-0" />
+                <span>{isLoggingIn ? 'Connexion...' : 'Se connecter'}</span>
+              </button>
+            </form>
+          </div>
+        ) : !isOrganizer ? (
+          <div className="bg-white rounded-3xl p-6 space-y-4 shadow-[0_10px_28px_rgba(26,29,61,0.08)]">
+            <div className="flex items-start gap-3 text-[#F25C69]">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-[#1A1D3D]">
+                  Accès organisateur refusé
+                </h2>
+                <p className="text-xs text-[#6B728E] leading-relaxed">
+                  Le compte <strong className="text-[#1A1D3D]">{user.email}</strong> n’est pas autorisé à
+                  consulter les réservations.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full min-h-[44px] px-4 py-2 rounded-2xl bg-[#1A1D3D] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Déconnexion</span>
+            </button>
+          </div>
+        ) : !isVerifiedOrganizer ? (
+          <div className="bg-white rounded-3xl p-6 space-y-4 shadow-[0_10px_28px_rgba(26,29,61,0.08)]">
+            <div className="flex items-start gap-3 text-[#FFB020]">
+              <Mail className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-[#1A1D3D]">
+                  Vérification de l’email requise
+                </h2>
+                <p className="text-xs text-[#6B728E] leading-relaxed">
+                  Pour protéger les données des participants, confirmez l’adresse{' '}
+                  <strong className="text-[#1A1D3D]">{user.email}</strong> avant d’accéder aux réservations.
+                </p>
+              </div>
+            </div>
+
+            {verificationNotice && (
+              <div className="rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] p-3 text-xs text-[#1A1D3D]">
+                {verificationNotice}
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={isCheckingVerification}
+                onClick={handleSendVerification}
+                className="w-full min-h-[44px] px-4 py-2 rounded-2xl bg-[#F25C69] text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Envoyer l’email de vérification</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isCheckingVerification}
+                onClick={handleRefreshVerification}
+                className="w-full min-h-[44px] px-4 py-2 rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-[#1A1D3D] text-xs font-semibold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>J’ai vérifié mon email</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full min-h-[40px] px-4 py-2 text-xs text-[#6B728E] hover:text-[#1A1D3D] cursor-pointer"
+              >
+                Déconnexion
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {adminSection === 'scanner' ? (
+              <TicketScanner
+                headerMetric={
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="bg-white rounded-2xl p-3 text-center shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+                      <p className="text-xl font-extrabold font-mono-tabular text-emerald-600">
+                        {stats.checkedIn}
+                      </p>
+                      <span className="text-[11px] font-medium text-[#6B728E]">Entrés</span>
+                    </div>
+                    <div className="bg-white rounded-2xl p-3 text-center shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+                      <p className="text-xl font-extrabold font-mono-tabular text-[#1A1D3D]">
+                        {stats.accepted}
+                      </p>
+                      <span className="text-[11px] font-medium text-[#6B728E]">Acceptés</span>
+                    </div>
+                  </div>
+                }
+                onValidateTicket={(ticketId) =>
+                  processTicketScanAsAdmin(ticketId, user.email || ORGANIZER_EMAIL)
+                }
+              />
+            ) : adminSection === 'share' ? (
+              <ScannerShareManager
+                adminEmail={user.email || ORGANIZER_EMAIL}
+                accessToken={accessToken}
+                reservations={mergedReservations}
+              />
+            ) : (
+              <>
+                {/* Action Toolbar */}
+                <div className="bg-white rounded-2xl p-4 space-y-3 shadow-[0_6px_20px_rgba(26,29,61,0.06)]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#6B728E] truncate">
+                      {user.email}
+                    </span>
                     <button
                       type="button"
                       onClick={handleExportCsv}
                       disabled={reservations.length === 0}
                       aria-label="Exporter CSV"
-                      className="min-h-[36px] px-3 rounded-lg bg-white text-[#050842] text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                      className="min-h-[36px] px-3 rounded-xl bg-[#1A1D3D] text-white text-xs font-bold flex items-center gap-1 disabled:opacity-50 cursor-pointer shrink-0"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>CSV</span>
                     </button>
+                  </div>
+
+                  {!accessToken && (
                     <button
                       type="button"
-                      onClick={handleLogout}
-                      aria-label="Déconnexion"
-                      className="min-h-[36px] px-2.5 rounded-lg border border-white/15 text-xs text-slate-300 hover:text-white cursor-pointer"
+                      onClick={handleGoogleLogin}
+                      disabled={isLoggingIn}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-[#1A1D3D] text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-100 cursor-pointer"
                     >
-                      <LogOut className="w-3.5 h-3.5" />
+                      <Mail className="w-4 h-4 text-[#F25C69]" />
+                      <span>Autoriser l’envoi Gmail</span>
                     </button>
+                  )}
+
+                  {stats.acceptedUnsent.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setBatchModalOpen(true)}
+                      className="w-full min-h-[42px] px-4 py-2 rounded-2xl bg-[#F25C69] hover:bg-[#E34B59] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-[0_6px_16px_rgba(242,92,105,0.28)]"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>
+                        Envoyer aux acceptés ({stats.acceptedUnsent.length})
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {feedbackBanner && (
+                  <div
+                    role="status"
+                    className={`rounded-xl p-3 border flex items-center justify-between gap-2 text-xs ${
+                      feedbackBanner.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    <span>{feedbackBanner.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => setFeedbackBanner(null)}
+                      className="p-1 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Compact 4-Metric Row */}
+                <div className="grid grid-cols-4 gap-2">
+                  <div className="bg-white rounded-2xl p-2.5 text-center shadow-[0_4px_14px_rgba(26,29,61,0.05)]">
+                    <p className="text-lg font-extrabold font-mono-tabular text-[#1A1D3D]">
+                      {stats.total}
+                    </p>
+                    <span className="text-[10px] font-medium text-[#6B728E]">Total</span>
+                  </div>
+                  <div className="bg-white rounded-2xl p-2.5 text-center shadow-[0_4px_14px_rgba(26,29,61,0.05)]">
+                    <p className="text-lg font-extrabold font-mono-tabular text-[#E09200]">
+                      {stats.pending}
+                    </p>
+                    <span className="text-[10px] font-medium text-[#6B728E]">Attente</span>
+                  </div>
+                  <div className="bg-white rounded-2xl p-2.5 text-center shadow-[0_4px_14px_rgba(26,29,61,0.05)]">
+                    <p className="text-lg font-extrabold font-mono-tabular text-emerald-600">
+                      {stats.accepted}
+                    </p>
+                    <span className="text-[10px] font-medium text-[#6B728E]">Acceptées</span>
+                  </div>
+                  <div className="bg-white rounded-2xl p-2.5 text-center shadow-[0_4px_14px_rgba(26,29,61,0.05)]">
+                    <p className="text-lg font-extrabold font-mono-tabular text-[#F25C69]">
+                      {stats.declined}
+                    </p>
+                    <span className="text-[10px] font-medium text-[#6B728E]">Refusées</span>
                   </div>
                 </div>
 
-                {!accessToken && (
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    disabled={isLoggingIn}
-                    className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Mail className="w-4 h-4" />
-                    <span>Autoriser l’envoi Gmail</span>
-                  </button>
-                )}
+                {/* Search & Status Tabs */}
+                <div className="space-y-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#6B728E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      placeholder="Rechercher un nom ou email..."
+                      className="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-2xl bg-white border border-[#E2E6F2] text-xs text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69]"
+                    />
+                  </div>
 
-                {stats.acceptedUnsent.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setBatchModalOpen(true)}
-                    className="w-full min-h-[42px] px-4 py-2 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Send className="w-4 h-4" />
-                    <span>
-                      Envoyer aux acceptés ({stats.acceptedUnsent.length})
-                    </span>
-                  </button>
-                )}
-              </div>
-
-              {feedbackBanner && (
-                <div
-                  role="status"
-                  className={`rounded-xl p-3 border flex items-center justify-between gap-2 text-xs ${
-                    feedbackBanner.type === 'success'
-                      ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-100'
-                      : 'bg-red-950/80 border-red-400/50 text-red-100'
-                  }`}
-                >
-                  <span>{feedbackBanner.text}</span>
-                  <button
-                    type="button"
-                    onClick={() => setFeedbackBanner(null)}
-                    className="p-1 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-1 p-1 bg-white rounded-2xl shadow-[0_4px_14px_rgba(26,29,61,0.04)] overflow-x-auto no-scrollbar">
+                    {(
+                      [
+                        { id: 'all', label: `Toutes (${stats.total})` },
+                        { id: 'pending', label: `Attente (${stats.pending})` },
+                        { id: 'accepted', label: `Acceptées (${stats.accepted})` },
+                        { id: 'declined', label: `Refusées (${stats.declined})` },
+                      ] as { id: StatusFilter; label: string }[]
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.id)}
+                        className={`min-h-[36px] px-2.5 py-1 rounded-xl text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          statusFilter === tab.id
+                            ? 'bg-[#1A1D3D] text-white'
+                            : 'text-[#6B728E] hover:text-[#1A1D3D]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              )}
 
-              {/* Compact 4-Metric Row */}
-              <div className="grid grid-cols-4 gap-2">
-            <div className="bg-black/30 border border-white/10 rounded-xl p-2.5 text-center">
-              <p className="text-lg font-bold font-mono-tabular text-white">
-                {stats.total}
-              </p>
-              <span className="text-[10px] text-slate-300">Total</span>
-            </div>
-            <div className="bg-black/30 border border-white/10 rounded-xl p-2.5 text-center">
-              <p className="text-lg font-bold font-mono-tabular text-[#FFB800]">
-                {stats.pending}
-              </p>
-              <span className="text-[10px] text-slate-300">Attente</span>
-            </div>
-            <div className="bg-black/30 border border-white/10 rounded-xl p-2.5 text-center">
-              <p className="text-lg font-bold font-mono-tabular text-emerald-300">
-                {stats.accepted}
-              </p>
-              <span className="text-[10px] text-slate-300">Acceptées</span>
-            </div>
-            <div className="bg-black/30 border border-white/10 rounded-xl p-2.5 text-center">
-              <p className="text-lg font-bold font-mono-tabular text-slate-400">
-                {stats.declined}
-              </p>
-              <span className="text-[10px] text-slate-300">Refusées</span>
-            </div>
+                {/* Reservations Cards */}
+                {loadingList ? (
+                  <div className="bg-white rounded-2xl p-6 text-center text-xs text-[#6B728E] shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+                    Chargement des réservations...
+                  </div>
+                ) : filteredReservations.length === 0 ? (
+                  <div className="bg-white rounded-2xl p-6 text-center space-y-1 shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
+                    <p className="text-sm font-bold text-[#1A1D3D]">
+                      Aucune réservation
+                    </p>
+                    <p className="text-xs text-[#6B728E]">
+                      Les demandes soumises apparaîtront ici en temps réel.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredReservations.map((item) => {
+                      const busy = actionBusyId === item.id;
+                      const statusText =
+                        item.status === 'accepted'
+                          ? 'Acceptée'
+                          : item.status === 'declined'
+                          ? 'Refusée'
+                          : 'En attente';
+                      const statusColor =
+                        item.status === 'accepted'
+                          ? 'text-emerald-600'
+                          : item.status === 'declined'
+                          ? 'text-[#F25C69]'
+                          : 'text-[#E09200]';
+
+                      return (
+                        <article
+                          key={item.id}
+                          className="bg-white rounded-2xl p-4 space-y-3 shadow-[0_6px_20px_rgba(26,29,61,0.06)]"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-bold text-[#1A1D3D] truncate">
+                                {item.fullName}
+                              </h3>
+                              <p className="text-[11px] font-medium text-[#6B728E]">
+                                {item.affiliation}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-[11px] font-bold whitespace-nowrap shrink-0 ${statusColor}`}
+                            >
+                              {statusText}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1 text-xs text-[#555C77]">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <Mail className="w-3.5 h-3.5 text-[#3B9EFF] shrink-0" />
+                              <a
+                                href={`mailto:${item.email}`}
+                                className="truncate hover:underline text-[#1A1D3D]"
+                              >
+                                {item.email}
+                              </a>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Phone className="w-3.5 h-3.5 text-[#F25C69] shrink-0" />
+                              <a
+                                href={`tel:${item.phone}`}
+                                className="font-mono-tabular hover:underline text-[#1A1D3D]"
+                              >
+                                {item.phone}
+                              </a>
+                            </div>
+                          </div>
+
+                          {item.message && (
+                            <div className="bg-[#F5F7FC] rounded-xl p-2.5 text-xs text-[#555C77] leading-relaxed">
+                              {item.message}
+                            </div>
+                          )}
+
+                          {item.checkedIn && (
+                            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-600">
+                              <QrCode className="w-3.5 h-3.5 shrink-0" />
+                              <span>
+                                Entré(e)
+                                {formatCheckInTime(item.checkedInAt)
+                                  ? ` à ${formatCheckInTime(item.checkedInAt)}`
+                                  : ''}
+                                {item.checkedInBy ? ` · ${item.checkedInBy}` : ''}
+                              </span>
+                            </div>
+                          )}
+
+                          {item.emailSent && (
+                            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600">
+                              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                              <span>Email envoyé</span>
+                            </div>
+                          )}
+
+                          <div className="border-t border-[#E7EAF3] pt-3 flex flex-wrap items-center gap-1.5">
+                            {item.status !== 'accepted' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleUpdateStatus(item, 'accepted')}
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-emerald-600"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Accepter</span>
+                              </button>
+                            )}
+
+                            {item.status !== 'declined' && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleUpdateStatus(item, 'declined')}
+                                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] text-[#1A1D3D] text-xs font-semibold flex items-center gap-1 cursor-pointer hover:bg-slate-100"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                <span>Refuser</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => openSingleEmailConfirmation(item)}
+                              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#F25C69] text-white text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-[#E34B59]"
+                            >
+                              <Send className="w-3 h-3" />
+                              <span>{item.emailSent ? 'Renvoyer' : 'Email'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => setDeleteTarget(item)}
+                              aria-label={`Supprimer ${item.fullName}`}
+                              className="min-h-[38px] min-w-[38px] ml-auto rounded-xl bg-rose-50 text-[#F25C69] flex items-center justify-center cursor-pointer hover:bg-rose-100"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
           </div>
-
-          {/* Search & Status Tabs */}
-          <div className="space-y-2.5">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Rechercher un nom ou email..."
-                className="w-full min-h-[42px] pl-10 pr-4 py-2 rounded-xl border border-white/12 bg-black/30 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 p-1 bg-black/35 rounded-xl overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { id: 'all', label: `Toutes (${stats.total})` },
-                  { id: 'pending', label: `Attente (${stats.pending})` },
-                  { id: 'accepted', label: `Acceptées (${stats.accepted})` },
-                  { id: 'declined', label: `Refusées (${stats.declined})` },
-                ] as { id: StatusFilter; label: string }[]
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setStatusFilter(tab.id)}
-                  className={`min-h-[36px] px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    statusFilter === tab.id
-                      ? 'bg-[#FFB800] text-[#050842]'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Reservations Cards */}
-          {loadingList ? (
-            <div className="bg-black/30 border border-white/10 rounded-2xl p-6 text-center text-xs text-slate-300">
-              Chargement des réservations...
-            </div>
-          ) : filteredReservations.length === 0 ? (
-            <div className="bg-black/30 border border-white/10 rounded-2xl p-6 text-center space-y-1">
-              <p className="text-sm font-semibold text-white">
-                Aucune réservation
-              </p>
-              <p className="text-xs text-slate-300">
-                Les demandes soumises apparaîtront ici en temps réel.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredReservations.map((item) => {
-                const busy = actionBusyId === item.id;
-                const statusText =
-                  item.status === 'accepted'
-                    ? 'Acceptée'
-                    : item.status === 'declined'
-                    ? 'Refusée'
-                    : 'En attente';
-                const statusColor =
-                  item.status === 'accepted'
-                    ? 'text-emerald-300'
-                    : item.status === 'declined'
-                    ? 'text-rose-300'
-                    : 'text-[#FFB800]';
-
-                return (
-                  <article
-                    key={item.id}
-                    className="bg-[#06070C] border border-white/12 rounded-2xl p-4 space-y-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-white truncate">
-                          {item.fullName}
-                        </h3>
-                        <p className="text-[11px] text-slate-400">
-                          {item.affiliation}
-                        </p>
-                      </div>
-                      <span
-                        className={`text-[11px] font-bold whitespace-nowrap shrink-0 ${statusColor}`}
-                      >
-                        {statusText}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1 text-xs text-slate-200">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Mail className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
-                        <a
-                          href={`mailto:${item.email}`}
-                          className="truncate hover:underline text-white"
-                        >
-                          {item.email}
-                        </a>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-[#FFB800] shrink-0" />
-                        <a
-                          href={`tel:${item.phone}`}
-                          className="font-mono-tabular hover:underline text-white"
-                        >
-                          {item.phone}
-                        </a>
-                      </div>
-                    </div>
-
-                    {item.message && (
-                      <div className="bg-[#0A0E3F]/60 border border-white/10 rounded-xl p-2.5 text-xs text-slate-200 leading-relaxed">
-                        {item.message}
-                      </div>
-                    )}
-
-                    {item.checkedIn && (
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300">
-                        <QrCode className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          Entré(e)
-                          {formatCheckInTime(item.checkedInAt)
-                            ? ` à ${formatCheckInTime(item.checkedInAt)}`
-                            : ''}
-                          {item.checkedInBy ? ` · ${item.checkedInBy}` : ''}
-                        </span>
-                      </div>
-                    )}
-
-                    {item.emailSent && (
-                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>Email envoyé via Gmail</span>
-                      </div>
-                    )}
-
-                    <div className="border-t border-white/10 pt-3 flex flex-wrap items-center gap-1.5">
-                      {item.status !== 'accepted' && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleUpdateStatus(item, 'accepted')}
-                          className="min-h-[40px] px-3 py-1.5 rounded-full bg-emerald-400 text-[#050842] text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Accepter</span>
-                        </button>
-                      )}
-
-                      {item.status !== 'declined' && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleUpdateStatus(item, 'declined')}
-                          className="min-h-[40px] px-3 py-1.5 rounded-full border border-white/15 text-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                          <span>Refuser</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => openSingleEmailConfirmation(item)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center gap-1 cursor-pointer"
-                      >
-                        <Send className="w-3 h-3" />
-                        <span>{item.emailSent ? 'Renvoyer' : 'Email'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setDeleteTarget(item)}
-                        aria-label={`Supprimer ${item.fullName}`}
-                        className="min-h-[40px] min-w-[40px] ml-auto rounded-full border border-white/15 text-rose-300 flex items-center justify-center cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-            </>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Confirmation Modal: Single Gmail Send */}
       {singleEmailModal && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#1A1D3D]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="bg-[#070B59] border border-white/20 text-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
-            <div className="w-10 h-1.5 bg-white/30 rounded-full mx-auto sm:hidden" />
+          <div className="bg-white text-[#1A1D3D] w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto shadow-2xl">
+            <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden" />
             <div className="space-y-1">
-              <h2 className="font-display text-2xl font-bold">
-                Confirmer l’envoi via Gmail
+              <h2 className="text-xl font-extrabold text-[#1A1D3D]">
+                Envoyer l’invitation
               </h2>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#6B728E]">
                 À :{' '}
-                <strong className="text-[#FFB800]">
+                <strong className="text-[#F25C69]">
                   {singleEmailModal.reservation.fullName} (
                   {singleEmailModal.reservation.email})
                 </strong>
@@ -1166,7 +1175,7 @@ export function OrganizerDashboard({
                     subject: e.target.value,
                   })
                 }
-                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-white/20 bg-[#06070C] text-xs text-white"
+                className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-xs text-[#1A1D3D]"
               />
               <textarea
                 rows={7}
@@ -1177,7 +1186,7 @@ export function OrganizerDashboard({
                     body: e.target.value,
                   })
                 }
-                className="w-full px-3 py-2 rounded-xl border border-white/20 bg-[#06070C] text-xs text-white leading-relaxed"
+                className="w-full px-3 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-xs text-[#1A1D3D] leading-relaxed"
               />
             </div>
 
@@ -1187,7 +1196,7 @@ export function OrganizerDashboard({
                   type="button"
                   disabled={isSendingEmails}
                   onClick={() => setSingleEmailModal(null)}
-                  className="flex-1 min-h-[44px] rounded-full border border-white/20 text-xs font-semibold text-white cursor-pointer"
+                  className="flex-1 min-h-[44px] rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-xs font-semibold text-[#1A1D3D] cursor-pointer"
                 >
                   Annuler
                 </button>
@@ -1195,7 +1204,7 @@ export function OrganizerDashboard({
                   type="button"
                   disabled={isSendingEmails}
                   onClick={confirmAndSendSingleEmail}
-                  className="flex-1 min-h-[44px] rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 min-h-[44px] rounded-2xl bg-[#F25C69] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSendingEmails ? 'Envoi...' : 'Via Gmail'}</span>
@@ -1213,7 +1222,7 @@ export function OrganizerDashboard({
                 onClick={() =>
                   markReservationAcceptedAndSent(singleEmailModal.reservation)
                 }
-                className="w-full min-h-[42px] rounded-full bg-white text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-slate-100"
+                className="w-full min-h-[42px] rounded-2xl bg-[#1A1D3D] text-white text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-[#262A53]"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Ouvrir dans Gmail (web)</span>
@@ -1226,7 +1235,7 @@ export function OrganizerDashboard({
                 onClick={() =>
                   markReservationAcceptedAndSent(singleEmailModal.reservation)
                 }
-                className="w-full min-h-[40px] rounded-full border border-white/20 text-white text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-white/5"
+                className="w-full min-h-[40px] rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-[#1A1D3D] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-slate-100"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Ouvrir dans mon app Mail</span>
@@ -1241,27 +1250,27 @@ export function OrganizerDashboard({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#1A1D3D]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="bg-[#070B59] border border-white/20 text-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto">
-            <div className="w-10 h-1.5 bg-white/30 rounded-full mx-auto sm:hidden" />
-            <h2 className="font-display text-2xl font-bold">
+          <div className="bg-white text-[#1A1D3D] w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[85dvh] overflow-y-auto shadow-2xl">
+            <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden" />
+            <h2 className="text-xl font-extrabold text-[#1A1D3D]">
               Envoyer {stats.acceptedUnsent.length} email(s) ?
             </h2>
-            <p className="text-xs text-slate-200">
+            <p className="text-xs text-[#6B728E]">
               Un email de confirmation sera envoyé via votre Gmail aux
               participants acceptés suivants :
             </p>
-            <ul className="bg-[#06070C] border border-white/12 rounded-xl divide-y divide-white/10 max-h-48 overflow-y-auto">
+            <ul className="bg-[#F5F7FC] rounded-2xl divide-y divide-[#E7EAF3] max-h-48 overflow-y-auto">
               {stats.acceptedUnsent.map((target) => (
                 <li
                   key={target.id}
-                  className="px-3 py-2 text-xs flex items-center justify-between gap-2"
+                  className="px-3 py-2.5 text-xs flex items-center justify-between gap-2"
                 >
-                  <span className="font-semibold truncate">
+                  <span className="font-bold text-[#1A1D3D] truncate">
                     {target.fullName}
                   </span>
-                  <span className="text-slate-400 truncate">
+                  <span className="text-[#6B728E] truncate">
                     {target.email}
                   </span>
                 </li>
@@ -1269,7 +1278,7 @@ export function OrganizerDashboard({
             </ul>
 
             {!accessToken && (
-              <div className="rounded-xl bg-[#FFB800]/10 border border-[#FFB800]/35 p-3 text-xs text-slate-100 leading-relaxed">
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 leading-relaxed">
                 L’envoi groupé automatique nécessite d’autoriser Gmail. Sans
                 autorisation OAuth, utilisez le bouton <strong>Email</strong>{' '}
                 sur chaque participant puis <strong>Ouvrir dans Gmail (web)</strong>.
@@ -1281,7 +1290,7 @@ export function OrganizerDashboard({
                 type="button"
                 disabled={isSendingEmails}
                 onClick={() => setBatchModalOpen(false)}
-                className="flex-1 min-h-[44px] rounded-full border border-white/20 text-xs font-semibold text-white cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-xs font-semibold text-[#1A1D3D] cursor-pointer"
               >
                 Annuler
               </button>
@@ -1289,7 +1298,7 @@ export function OrganizerDashboard({
                 type="button"
                 disabled={isSendingEmails}
                 onClick={confirmAndSendBatchEmails}
-                className="flex-1 min-h-[44px] rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-2xl bg-[#F25C69] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>
@@ -1308,29 +1317,29 @@ export function OrganizerDashboard({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#1A1D3D]/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="bg-[#070B59] border border-white/20 text-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4">
-            <div className="w-10 h-1.5 bg-white/30 rounded-full mx-auto sm:hidden" />
-            <h2 className="font-display text-2xl font-bold">
+          <div className="bg-white text-[#1A1D3D] w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="w-10 h-1.5 bg-slate-200 rounded-full mx-auto sm:hidden" />
+            <h2 className="text-xl font-extrabold text-[#1A1D3D]">
               Supprimer cette demande ?
             </h2>
-            <p className="text-xs text-slate-200">
-              La réservation de <strong>{deleteTarget.fullName}</strong> (
+            <p className="text-xs text-[#6B728E]">
+              La réservation de <strong className="text-[#1A1D3D]">{deleteTarget.fullName}</strong> (
               {deleteTarget.email}) sera supprimée.
             </p>
             <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 min-h-[44px] rounded-full border border-white/20 text-xs font-semibold text-white cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-2xl bg-[#F5F7FC] border border-[#E2E6F2] text-xs font-semibold text-[#1A1D3D] cursor-pointer"
               >
                 Annuler
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteReservation}
-                className="flex-1 min-h-[44px] rounded-full bg-rose-600 text-white text-xs font-bold cursor-pointer"
+                className="flex-1 min-h-[44px] rounded-2xl bg-[#F25C69] text-white text-xs font-bold cursor-pointer"
               >
                 Supprimer
               </button>

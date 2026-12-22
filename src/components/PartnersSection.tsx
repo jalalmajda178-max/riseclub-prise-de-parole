@@ -36,26 +36,24 @@ const PARTNERS: PartnerItem[] = [
 
 export function PartnersSection() {
   return (
-    <section aria-labelledby="partners-heading" className="pt-1 space-y-5">
-      {/* Editorial Two-Tone Headline + Short Accent Bar matching reference */}
+    <section aria-labelledby="partners-heading" className="space-y-4">
       <div className="text-center px-2">
-        <p className="text-[11px] font-semibold text-slate-300 mb-1">
+        <p className="text-[11px] font-semibold text-[#6B728E] mb-1">
           Nos partenaires
         </p>
         <h2
           id="partners-heading"
-          className="text-[15px] font-extrabold tracking-tight leading-snug text-white text-balance"
+          className="text-[15px] font-extrabold tracking-tight leading-snug text-[#1A1D3D] text-balance"
         >
           DES PARTENAIRES EXIGEANTS,{' '}
-          <span className="italic text-[#FFB800]">UNE VISION COMMUNE.</span>
+          <span className="italic text-[#F25C69]">UNE VISION COMMUNE.</span>
         </h2>
         <div
           aria-hidden="true"
-          className="w-12 h-[3px] bg-[#FFB800] mx-auto mt-2.5 rounded-full"
+          className="w-10 h-[3px] bg-[#F25C69] mx-auto mt-2.5 rounded-full"
         />
       </div>
 
-      {/* Seamless Auto-Scrolling Horizontal Row of White Partner Logo Cards */}
       <div className="-mx-5 overflow-hidden partners-marquee-container py-2">
         <div className="partners-marquee-track">
           {[0, 1].map((dupIndex) => (
@@ -67,10 +65,10 @@ export function PartnersSection() {
               {PARTNERS.map((partner) => (
                 <div
                   key={`${dupIndex}-${partner.id}`}
-                  className="w-[104px] h-[104px] shrink-0 bg-white rounded-2xl shadow-[0_10px_28px_rgba(0,0,0,0.28)] p-2 flex items-center justify-center"
+                  className="w-[100px] h-[100px] shrink-0 bg-white rounded-2xl shadow-[0_8px_22px_rgba(26,29,61,0.08)] p-2 flex items-center justify-center"
                 >
                   {partner.darkBadge ? (
-                    <div className="w-full h-full rounded-xl bg-[#050A72] p-1.5 flex items-center justify-center">
+                    <div className="w-full h-full rounded-xl bg-[#1A1D3D] p-1.5 flex items-center justify-center">
                       <img
                         src={partner.imageSrc}
                         alt={dupIndex === 0 ? partner.name : ''}

@@ -274,19 +274,19 @@ export function ScannerShareManager({
       {/* Create Shared Scanner Invite Form */}
       <form
         onSubmit={(e) => void handleCreateInvite(e)}
-        className="bg-[#06070C] border border-white/12 rounded-3xl p-5 space-y-3.5"
+        className="bg-white rounded-3xl p-5 space-y-3.5 shadow-[0_10px_28px_rgba(26,29,61,0.08)]"
         noValidate
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-[#FFB800]" />
-            <h2 className="text-sm font-bold text-white">
+            <UserPlus className="w-4 h-4 text-[#F25C69]" />
+            <h2 className="text-sm font-bold text-[#1A1D3D]">
               Partager le scan sur un autre appareil
             </h2>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-[#6B728E] leading-relaxed">
             Entrez l’email d’un membre de l’équipe pour générer un lien unique.
-            Cette personne pourra <strong>uniquement scanner les billets</strong>{' '}
+            Cette personne pourra <strong className="text-[#1A1D3D]">uniquement scanner les billets</strong>{' '}
             (sans voir la liste ni les emails des participants).
           </p>
         </div>
@@ -294,7 +294,7 @@ export function ScannerShareManager({
         <div className="space-y-1.5">
           <label
             htmlFor="scannerInviteEmail"
-            className="block text-xs font-semibold text-slate-200"
+            className="block text-xs font-bold text-[#1A1D3D]"
           >
             Email du membre *
           </label>
@@ -305,14 +305,14 @@ export function ScannerShareManager({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="membre@exemple.com"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-sm text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69] focus:bg-white"
           />
         </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="scannerInviteLabel"
-            className="block text-xs font-semibold text-slate-200"
+            className="block text-xs font-bold text-[#1A1D3D]"
           >
             Nom ou poste (optionnel)
           </label>
@@ -323,14 +323,14 @@ export function ScannerShareManager({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="Ex. Sarah — Entrée principale"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-white/15 bg-[#0A0E3F]/60 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFB800]"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-[#E2E6F2] bg-[#F5F7FC] text-sm text-[#1A1D3D] placeholder:text-[#8E95AE] focus:outline-none focus:ring-2 focus:ring-[#F25C69] focus:bg-white"
           />
         </div>
 
         <button
           type="submit"
           disabled={creating}
-          className="w-full min-h-[46px] px-5 py-2.5 rounded-full bg-[#FFB800] hover:bg-[#FFD000] active:scale-[0.98] transition-all text-[#050842] text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+          className="w-full min-h-[46px] px-5 py-2.5 rounded-2xl bg-[#F25C69] hover:bg-[#E34B59] active:scale-[0.98] transition-all text-white text-xs font-bold flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shadow-[0_8px_18px_rgba(242,92,105,0.28)]"
         >
           <Link2 className="w-4 h-4 shrink-0" />
           <span>
@@ -345,7 +345,7 @@ export function ScannerShareManager({
             type="button"
             disabled={syncing}
             onClick={() => void handleManualSync()}
-            className="w-full min-h-[38px] text-[11px] text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[38px] text-[11px] text-[#6B728E] hover:text-[#1A1D3D] underline underline-offset-2 cursor-pointer disabled:opacity-50"
           >
             {syncing
               ? 'Synchronisation des billets...'
@@ -359,8 +359,8 @@ export function ScannerShareManager({
           role="status"
           className={`rounded-xl p-3 border text-xs ${
             notice.type === 'success'
-              ? 'bg-emerald-950/80 border-emerald-400/50 text-emerald-100'
-              : 'bg-red-950/80 border-red-400/50 text-red-100'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
           }`}
         >
           {notice.text}
@@ -369,16 +369,16 @@ export function ScannerShareManager({
 
       {/* Active Shared Scanners List */}
       <div className="space-y-2.5">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B728E]">
           Appareils autorisés ({invites.length})
         </p>
 
         {loading ? (
-          <div className="bg-black/30 border border-white/10 rounded-2xl p-5 text-center text-xs text-slate-300">
+          <div className="bg-white rounded-2xl p-5 text-center text-xs text-[#6B728E] shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
             Chargement des invitations...
           </div>
         ) : invites.length === 0 ? (
-          <div className="bg-black/30 border border-white/10 rounded-2xl p-5 text-center text-xs text-slate-300">
+          <div className="bg-white rounded-2xl p-5 text-center text-xs text-[#6B728E] shadow-[0_6px_18px_rgba(26,29,61,0.06)]">
             Aucun lien de scan partagé pour le moment.
           </div>
         ) : (
@@ -399,44 +399,44 @@ export function ScannerShareManager({
               return (
                 <article
                   key={invite.token}
-                  className="bg-[#06070C] border border-white/12 rounded-2xl p-4 space-y-3"
+                  className="bg-white rounded-2xl p-4 space-y-3 shadow-[0_6px_20px_rgba(26,29,61,0.06)]"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-white truncate">
+                      <p className="text-sm font-bold text-[#1A1D3D] truncate">
                         {invite.label || invite.email}
                       </p>
                       {invite.label && (
-                        <p className="text-[11px] text-slate-400 truncate">
+                        <p className="text-[11px] text-[#6B728E] truncate">
                           {invite.email}
                         </p>
                       )}
                     </div>
                     <span
                       className={`text-[11px] font-bold shrink-0 ${
-                        invite.active ? 'text-emerald-300' : 'text-rose-300'
+                        invite.active ? 'text-emerald-600' : 'text-[#F25C69]'
                       }`}
                     >
                       {invite.active ? 'Actif' : 'Révoqué'}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-300">
+                  <div className="flex items-center justify-between text-[11px] text-[#6B728E]">
                     <span>
                       Billets scannés :{' '}
-                      <strong className="font-mono-tabular text-[#FFB800]">
+                      <strong className="font-mono-tabular text-[#1A1D3D]">
                         {invite.scanCount}
                       </strong>
                     </span>
-                    <span className="font-mono-tabular text-slate-500">
+                    <span className="font-mono-tabular text-[#8E95AE]">
                       {invite.token.slice(0, 12)}…
                     </span>
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center gap-1.5">
+                  <div className="pt-2.5 border-t border-[#E7EAF3] flex flex-wrap items-center gap-1.5">
                     <a
                       href={mailtoHref}
-                      className="min-h-[38px] px-3 rounded-full bg-[#FFB800] text-[#050842] text-xs font-bold flex items-center gap-1.5 hover:bg-[#FFD000]"
+                      className="min-h-[38px] px-3 rounded-xl bg-[#F25C69] text-white text-xs font-bold flex items-center gap-1.5 hover:bg-[#E34B59]"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       <span>Envoyer email</span>
@@ -447,7 +447,7 @@ export function ScannerShareManager({
                         type="button"
                         disabled={sendingToken === invite.token}
                         onClick={() => void handleSendViaGmail(invite)}
-                        className="min-h-[38px] px-3 rounded-full bg-white text-[#050842] text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                        className="min-h-[38px] px-3 rounded-xl bg-[#1A1D3D] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
                       >
                         <Send className="w-3 h-3" />
                         <span>Gmail</span>
@@ -457,11 +457,11 @@ export function ScannerShareManager({
                     <button
                       type="button"
                       onClick={() => void handleCopy(invite.token)}
-                      className="min-h-[38px] px-3 rounded-full border border-white/15 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer hover:bg-white/5"
+                      className="min-h-[38px] px-3 rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] text-xs font-semibold text-[#1A1D3D] flex items-center gap-1.5 cursor-pointer hover:bg-slate-100"
                     >
                       {copiedToken === invite.token ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-300" />
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Copié</span>
                         </>
                       ) : (
@@ -475,7 +475,7 @@ export function ScannerShareManager({
                     <button
                       type="button"
                       onClick={() => void handleToggleActive(invite)}
-                      className="min-h-[38px] px-2.5 rounded-full border border-white/15 text-[11px] font-semibold text-slate-200 flex items-center gap-1 cursor-pointer hover:bg-white/5"
+                      className="min-h-[38px] px-2.5 rounded-xl bg-[#F5F7FC] border border-[#E2E6F2] text-[11px] font-semibold text-[#1A1D3D] flex items-center gap-1 cursor-pointer hover:bg-slate-100"
                     >
                       <ShieldOff className="w-3.5 h-3.5" />
                       <span>{invite.active ? 'Révoquer' : 'Réactiver'}</span>
@@ -485,7 +485,7 @@ export function ScannerShareManager({
                       type="button"
                       onClick={() => void handleDelete(invite)}
                       aria-label={`Supprimer l’accès de ${invite.email}`}
-                      className="min-h-[38px] min-w-[38px] ml-auto rounded-full border border-white/15 text-rose-300 flex items-center justify-center cursor-pointer"
+                      className="min-h-[38px] min-w-[38px] ml-auto rounded-xl bg-rose-50 text-[#F25C69] flex items-center justify-center cursor-pointer hover:bg-rose-100"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
